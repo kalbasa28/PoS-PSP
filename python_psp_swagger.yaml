@@ -1,0 +1,662 @@
+openapi: 3.0.3
+info:
+  title: Point of Sale (POS) API
+  description: |-
+    API specification for a modern SaaS Point of Sale system for catering and beauty businesses.
+    It covers order management, reservations, user and merchant management, and financial configurations.
+  version: 1.0.0
+servers:
+  - url: https://api.example.com/v1
+    description: Production Server
+paths:
+  /auth/login:
+    post:
+      summary: User Login
+      description: Authenticates a user and returns a JWT access token.
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  refreshToken:
+                    type: string
+        '401':
+          description: Invalid credentials
+  
+  /users:
+    post:
+      summary: Create User
+      description: Creates a new user (employee or owner). Only business owners or SuperAdmins can create users.
+      tags: [User Management]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Bad request
+        '403':
+          description: Forbidden
+
+  /users/{userId}:       
+    get:
+      summary: Get User details
+      description: Returns the details for a user. Only business owers or SuperAdmins can get user details. 
+      tags: [User Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Not found
+        '403':
+          description: Forbidden
+          
+  /items:
+    post:
+      summary: Create a new item
+      description: Creates a new item (service/product). Only business owners or SuperAdmins can create items.
+      tags: [Item Management]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemInput'
+      responses:
+        '201':
+          description: Item created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          description: Bad request
+        '403':
+          description: Forbidden
+  
+  /items/{itemId}:
+    get:
+      summary: Get Item details
+      description: Returns the details for an Item
+      tags: [Item Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          description: Not found   
+          
+  # Do we need to describe API which requires elevated permissions? For example update items?
+      
+  
+  /orders:
+    post:
+      summary: Create Order
+      description: Creates a new empty order.
+      tags: [Order Management]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                merchantId:
+                  type: string
+      responses:
+        '201':
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Bad request
+
+  /orders/{orderId}:
+    get:
+      summary: Get Order Details
+      tags: [Order Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          description: Not found
+    put:
+      summary: Modify an open order
+      description: Allows changing high-level details of an open order. Items are managed via /items endpoint.
+      tags: [Order Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [open, cancelled]
+      responses:
+        '200':
+          description: Order updated
+        '409': # Changed from 400 to 409 for now
+          description: Cannot modify a closed order 
+
+  /orders/{orderId}/items:
+    post:
+      summary: Add Item to Order
+      tags: [Order Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                productId:
+                  type: string
+                quantity:
+                  type: integer
+                variationId:
+                  type: string
+      responses:
+        '200':
+          description: Item added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Bad request
+        '404':
+          description: Not found
+  
+    get:
+      summary: Get Order items
+      tags: [Order Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderItem'
+        '404':
+          description: Not found
+
+  /orders/{orderId}/pay: # Maybe add 'unpaid/remainder' field and allow paying for specific order items separately? Not sure how else we could support partial payments
+    post:
+      summary: Pay for an Order
+      description: Processes a full or partial payment for an order. Supports split checks.
+      tags: [Order Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+                  format: double
+                paymentMethod:
+                  type: string
+                  enum: [cash, card, gift_card]
+                tip:
+                  type: number
+                  format: double
+                stripeToken:
+                  type: string
+                  description: Required if paymentMethod is 'card'.
+      responses:
+        '200':
+          description: Payment successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Bad request
+        '402':
+          description: Payment failed
+        '404':
+          description: Not found
+
+  /orders/{orderId}/refund:
+    post:
+      summary: Refund a Closed Order
+      tags: [Order Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Order refunded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          description: Not found
+        '409':
+          description: Conflict - order is not closed
+
+  /reservations:
+    post:
+      summary: Create Reservation
+      description: Books a new appointment for a service.
+      tags: [Reservation Management]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationInput'
+      responses:
+        '201':
+          description: Reservation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          description: Bad request
+        '402':
+          description: Reservation failed
+
+  /reservations/{reservationId}:
+    put:
+      summary: Modify Reservation
+      tags: [Reservation Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationInput'
+      responses:
+        '200':
+          description: Reservation updated
+    delete:
+      summary: Cancel Reservation
+      tags: [Reservation Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Reservation cancelled
+        '400':
+          description: Bad request
+        '404':
+          description: Not found
+
+  /taxes:
+    post:
+      summary: Create Tax Rate. Elevated permissions required.
+      tags: [System Management]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxRateInput'
+      responses:
+        '201':
+          description: Tax rate created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxRate'
+        '400':
+          description: Bad request
+        '403':
+          description: Forbidden
+
+  
+  /discounts:
+    post:
+      summary: Create Discount
+      tags: [System Management]
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Discount'
+      responses:
+        '201':
+          description: Discount created
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [SuperAdmin, BusinessOwner, Employee]
+        merchantId:
+          type: string
+    UserInput:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        role:
+          type: string
+          enum: [BusinessOwner, Employee]
+        merchantId:
+          type: string
+    
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+        merchantId:
+          type: string
+        status:
+          type: string
+          enum: [open, closed, paid, cancelled, refunded]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        subtotal:
+          type: number
+        taxAmount:
+          type: number
+        discountAmount:
+          type: number
+        total:
+          type: number
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+        createdAt:
+          type: string
+          format: date-time
+    
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: string
+        itemId:
+          type: string
+        itemName:
+          type: string
+        itemPrice:
+          type: number
+        quantity:
+          type: integer
+        taxRateId:
+          type: string
+        taxRateValue:
+          type: number
+          description: "e.g., 0.21 for 21%"
+          
+    Item:
+      type: object
+      properties:
+        id: 
+          type: string
+        name:
+          type: string
+        price:
+          type: number
+        taxRateId:
+          type: string
+        
+    ItemInput:
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+        taxRateId:
+          type: string
+          
+          
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+        amount:
+          type: number
+        paymentMethod:
+          type: string
+        tip:
+          type: number
+        status:
+          type: string
+          enum: [succeeded, failed]
+        createdAt:
+          type: string
+          format: date-time
+          
+    Reservation:
+      type: object
+      properties:
+        id:
+          type: string
+        serviceId:
+          type: string
+        employeeId:
+          type: string
+        customerId:
+          type: string
+        appointmentTime:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [confirmed, cancelled]
+    ReservationInput:
+      type: object
+      properties:
+        serviceId:
+          type: string
+        employeeId:
+          type: string
+        customerName:
+          type: string
+        customerContact:
+          type: string
+        appointmentTime:
+          type: string
+          format: date-time
+
+    TaxRate:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        rate:
+          type: number
+          description: "e.g., 0.21 for 21%"
+        isActive:
+          type: boolean
+    TaxRateInput:
+      type: object
+      properties:
+        name:
+          type: string
+        rate:
+          type: number
+          description: "e.g., 0.21 for 21%"
+        isActive: 
+          type: boolean # Should this maybe be implicit for input?
+
+    Discount:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        description:
+          type: string
+        value:
+          type: number
+        type:
+          type: string
+          enum: [percentage, fixed_amount]
+        scope:
+          type: string
+          enum: [order, product]
+        productId:
+          type: string
+        validFrom:
+          type: string
+          format: date-time
+        validTo:
+          type: string
+          format: date-time
