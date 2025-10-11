@@ -87,7 +87,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
-        '400':
+        '404':
+          description: Not found
+        '403':
+          description: Forbidden
+    
+    put:   
+      summary: Update User details
+      description: Allows updating user information
+      tags: [User Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/UserInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: Not found
+        '403':
+          description: Forbidden
+    delete:
+      summary: Delete User
+      description: Allows updating user information
+      tags: [User Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: User deleted
+        '404':
           description: Not found
         '403':
           description: Forbidden
@@ -95,7 +143,7 @@ paths:
   /items:
     post:
       summary: Create a new item
-      description: Creates a new item (service/product). Only business owners or SuperAdmins can create items.
+      description: Creates a new item (service/product)
       tags: [Item Management]
       security:
         - bearerAuth: []
@@ -114,8 +162,6 @@ paths:
                 $ref: '#/components/schemas/Item'
         '400':
           description: Bad request
-        '403':
-          description: Forbidden
   
   /items/{itemId}:
     get:
@@ -137,11 +183,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Item'
-        '400':
+        '404':
           description: Not found   
-          
-  # Do we need to describe API which requires elevated permissions? For example update items?
-      
+    put:
+      summary: Update Item details
+      description: Allows updating item information
+      tags: [Item Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          description: Bad request 
+        '404':
+          description: Not found
+    delete:
+      summary: Delete item
+      tags: [Item Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Item deleted
+        '400':
+          description: Cannot delete item in an open order
+        '404':
+          description: Not found
   
   /orders:
     post:
@@ -214,7 +304,7 @@ paths:
       responses:
         '200':
           description: Order updated
-        '409': # Changed from 400 to 409 for now
+        '409':
           description: Cannot modify a closed order 
 
   /orders/{orderId}/items:
@@ -277,7 +367,7 @@ paths:
         '404':
           description: Not found
 
-  /orders/{orderId}/pay: # Maybe add 'unpaid/remainder' field and allow paying for specific order items separately? Not sure how else we could support partial payments
+  /orders/{orderId}/pay:
     post:
       summary: Pay for an Order
       description: Processes a full or partial payment for an order. Supports split checks.
@@ -407,8 +497,6 @@ paths:
       responses:
         '204':
           description: Reservation cancelled
-        '400':
-          description: Bad request
         '404':
           description: Not found
 
@@ -435,7 +523,26 @@ paths:
           description: Bad request
         '403':
           description: Forbidden
-
+  
+  /taxes/{taxRateId}:
+    delete:
+      summary: Delete Tax Rate
+      tags: [System Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taxRateId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Tax Rate deleted
+        '400':
+          description: Cannot delete Tax Rate used in an open order
+        '403':
+          description: Forbidden
   
   /discounts:
     post:
@@ -451,7 +558,29 @@ paths:
       responses:
         '201':
           description: Discount created
-
+        '403':
+          description: Forbidden
+          
+  /discounts/{discountId}:
+    delete:
+      summary: Delete discount
+      tags: [System Management]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: discountId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Discount deleted
+        '400':
+          description: Cannot delete Discount used in an open order
+        '403':
+          description: Forbidden
+          
 components:
   securitySchemes:
     bearerAuth:
