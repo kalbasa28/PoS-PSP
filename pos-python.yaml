@@ -355,15 +355,98 @@ paths:
           required: true
           schema:
             type: string
+            
+        - name: itemId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter order items by itemId
+          
+        - name: itemName
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter order items by itemName
+          
+        - name: minItemPrice
+          in: query
+          required: false
+          schema:
+            type: number
+          description: Minimum itemPrice
+          
+        - name: maxItemPrice
+          in: query
+          required: false
+          schema:
+            type: number
+          description: Maximum itemPrice
+          
+        - name: minQuantity
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Minimum quantity
+          
+        - name: maxQuantity
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Maximum quantity
+
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [id, itemId, itemName, itemPrice, quantity, taxRateValue]
+            default: id
+          description: Field to sort by
+          
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+          description: Sort direction
+          
+        - name: startAt
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+          description: starting item index
+        
+        - name: maxResults
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: maximum number of items to return per page
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/OrderItem'
+                type: object
+                properties:
+                  isLast:
+                    type: boolean
+                    description: Indicates whether this is the last page of paginated response
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrderItem'
+                
         '404':
           description: Not found
 
@@ -751,8 +834,9 @@ components:
         rate:
           type: number
           description: "e.g., 0.21 for 21%"
-        isActive:
-          type: boolean
+        status:
+          type: string
+          enum: [active, inactive]
     TaxRateInput:
       type: object
       properties:
@@ -762,7 +846,8 @@ components:
           type: number
           description: "e.g., 0.21 for 21%"
         isActive: 
-          type: boolean # Should this maybe be implicit for input?
+          type: string
+          enum: [active, inactive]
 
     Discount:
       type: object
