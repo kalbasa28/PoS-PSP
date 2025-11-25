@@ -13,7 +13,7 @@ class ReceiptSerializer(serializers.ModelSerializer):
         required=False,
     )
 
-    payments = PaymentSerializer(many=True)
+    receipt_payments = PaymentSerializer(many=True, read_only=True)
 
     class Meta:
         model = Receipt

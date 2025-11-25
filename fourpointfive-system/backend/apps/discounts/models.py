@@ -17,7 +17,7 @@ class Discount(models.Model):
 
     discount_code = models.CharField(max_length=255)
 
-    expiration = models.DateTimeField(null=True)
+    expiration = models.DateTimeField(null=True, blank=True)
 
     scope = models.CharField(
         max_length=5,

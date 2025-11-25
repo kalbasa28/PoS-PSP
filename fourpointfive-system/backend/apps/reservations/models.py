@@ -5,10 +5,11 @@ from apps.discounts.models import Discount
 
 class Customer(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    first_name = models.CharField(max_length=255, null=True)
-    last_name = models.CharField(max_length=255, null=True)
-    phone = models.CharField(max_length=255, null=True)
-    email = models.EmailField(max_length=255, null=True)
+
+    first_name = models.CharField(max_length=255, null=True, blank=True)
+    last_name = models.CharField(max_length=255, null=True, blank=True)
+    phone = models.CharField(max_length=255, null=True, blank=True)
+    email = models.EmailField(max_length=255, null=True, blank=True)
 
 class Reservation(models.Model):
     class ReservationStatus(models.TextChoices):
@@ -32,7 +33,7 @@ class Reservation(models.Model):
         default=ReservationStatus.PENDING # Because it happens before all other choices
     )
 
-    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, null=True)
+    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, null=True, blank=True)
     employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
 
     booked_for = models.DateTimeField()
@@ -43,7 +44,7 @@ class Reservation(models.Model):
         default=VerificationStatus.VERIFICATION_PENDING # Because it happens before all other choices
     )
 
-    notes = models.TextField(blank=True, null=True)
+    notes = models.TextField(null=True, blank=True)
 
     booked_at = models.DateTimeField(auto_now_add=True)
 
@@ -54,6 +55,6 @@ class Reservation(models.Model):
     customer_email = models.EmailField(max_length=255)
     customer_phone_num = models.CharField(max_length=255)
 
-    discount = models.ForeignKey(Discount, on_delete=models.PROTECT, null=True)
+    discount = models.ForeignKey(Discount, on_delete=models.PROTECT, null=True, blank=True)
 
-    service_price = models.DecimalField(max_digits=10, decimal_places=2, null=True)
+    service_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)

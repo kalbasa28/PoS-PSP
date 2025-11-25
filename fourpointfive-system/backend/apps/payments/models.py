@@ -1,7 +1,7 @@
 import uuid
-
 from apps.businesses.models import BusinessInfo
 from apps.reservations.models import Reservation
+from apps.orders.models import Order
 from django.db import models
 
 class Payment(models.Model):
@@ -12,7 +12,13 @@ class Payment(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    order_id = models.UUIDField()
+    order = models.ForeignKey(
+        Order,
+        related_name="payments",
+        on_delete=models.CASCADE,
+        #null=True, # TODO: Need to fix this messing with migrations
+        #blank=True
+    )
 
     payment_intent_id = models.CharField(max_length=255)
     charge_id = models.CharField(max_length=255, null=True, blank=True)
@@ -33,6 +39,14 @@ class Payment(models.Model):
 
     currency = models.CharField(max_length=3)
 
+    receipt = models.ForeignKey(
+        "Receipt",
+        on_delete=models.PROTECT,
+        related_name="receipt_payments",
+        null=True,
+        blank=True
+    )
+
 class Receipt(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
@@ -43,7 +57,5 @@ class Receipt(models.Model):
     # TODO: orders (Order)
 
     reservation = models.ForeignKey(Reservation, on_delete=models.SET_NULL, null=True, blank=True)
-
-    # payments in serializer
 
     issued_at = models.DateTimeField(auto_now_add=True)
