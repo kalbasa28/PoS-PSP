@@ -22,8 +22,8 @@ class Discount(models.Model):
     scope = models.CharField(
         max_length=5,
         choices=[
-            ("order", "Order"),
-            ("item", "Item"),
+            ('order', 'Order'),
+            ('item', 'Item'),
         ]
     )
 

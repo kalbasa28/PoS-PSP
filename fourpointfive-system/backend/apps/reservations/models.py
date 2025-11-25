@@ -11,19 +11,17 @@ class Customer(models.Model):
     email = models.EmailField(max_length=255, null=True)
 
 class Reservation(models.Model):
-    # Perhaps it would be better to move the inner types outside the class (to their own file)
-    # Although they are exclusively used inside this class
     class ReservationStatus(models.TextChoices):
-        PENDING = "pending", "Pending"
-        CONFIRMED = "confirmed", "Confirmed"
-        CANCELLED = "cancelled", "Cancelled"
-        COMPLETED = "completed", "Completed"
-        NO_SHOW = "no_show", "No Show"
+        PENDING = 'pending', 'Pending'
+        CONFIRMED = 'confirmed', 'Confirmed'
+        CANCELLED = 'cancelled', 'Cancelled'
+        COMPLETED = 'completed', 'Completed'
+        NO_SHOW = 'no_show', 'No Show'
 
     class VerificationStatus(models.TextChoices):
-        VERIFIED = "verified", "Verified"
-        VERIFICATION_PENDING = "verification_pending", "Verification Pending"
-        UNVERIFIED = "unverified", "Unverified"
+        VERIFIED = 'verified', 'Verified'
+        VERIFICATION_PENDING = 'verification_pending', 'Verification Pending'
+        UNVERIFIED = 'unverified', 'Unverified'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     business_id = models.UUIDField(default=uuid.uuid4)
