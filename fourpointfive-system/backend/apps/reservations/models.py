@@ -26,6 +26,7 @@ class Reservation(models.Model):
         UNVERIFIED = "unverified", "Unverified"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    business_id = models.UUIDField(default=uuid.uuid4)
 
     status = models.CharField(
         max_length=9,
@@ -34,7 +35,6 @@ class Reservation(models.Model):
     )
 
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, null=True)
-
     employee = models.ForeignKey(Employee, on_delete=models.PROTECT)
 
     booked_for = models.DateTimeField()
@@ -50,12 +50,12 @@ class Reservation(models.Model):
     booked_at = models.DateTimeField(auto_now_add=True)
 
     service = models.CharField(max_length=255)
-    serviceId = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False, null=True)
+    serviceId = models.UUIDField(null=True, blank=True)
 
     customer_name = models.CharField(max_length=255)
     customer_email = models.EmailField(max_length=255)
     customer_phone_num = models.CharField(max_length=255)
 
-    # TODO: discount
+    discount = models.ForeignKey(Discount, on_delete=models.PROTECT, null=True)
 
-    service_price = models.DecimalField(decimal_places=2, null=True)
+    service_price = models.DecimalField(max_digits=10, decimal_places=2, null=True)
