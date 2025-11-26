@@ -2,34 +2,15 @@ import uuid
 from django.core.validators import MinValueValidator
 from apps.discounts.models import Discount
 from apps.taxes.models import Tax, ServiceChargeConfig
+from apps.inventory.models import ItemInventory, ItemVariation
 from django.db import models
-
-class ItemVariation(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-
-    variation = models.CharField(max_length=255)
-    priceDelta = models.DecimalField(max_digits=10, decimal_places=2)
-
-class ItemInventory(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-
-    quantity_reserved = models.IntegerField()
-    quantity_usable = models.IntegerField()
-
-    incoming_refill = models.DateTimeField(null=True, blank=True)
-
-    unit = models.CharField(max_length=255)
-
-    max_storable_quantity = models.IntegerField(null=True, blank=True)
 
 class OrderItem(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    order = models.ForeignKey(
-        "Order",
-        related_name="order_items",
-        on_delete=models.CASCADE
-    )
+    # Might need to set null=True and blank=True when making migrations
+    # If there is already data in the DB then just pick "ignore for now"
+    order = models.ForeignKey('Order', on_delete=models.CASCADE, related_name='order_items')
 
     inventory = models.ForeignKey(ItemInventory, on_delete=models.PROTECT)
 
@@ -39,7 +20,8 @@ class OrderItem(models.Model):
 
     discount = models.ForeignKey(Discount, on_delete=models.PROTECT, null=True, blank=True)
 
-    applied_taxes = models.ManyToManyField(Tax)
+    # Not sure if one order item can have multiple taxes applied to it
+    applied_taxes = models.ManyToManyField(Tax, related_name="taxed_order_items", blank=True)
 
     tax_total = models.DecimalField(max_digits=10, decimal_places=2)
     line_total = models.DecimalField(max_digits=10, decimal_places=2)
@@ -70,6 +52,9 @@ class Order(models.Model):
     table = models.IntegerField(null=True, blank=True)
     location = models.CharField(max_length=255, null=True, blank=True)
 
+    # orderItems is handled via a reverse relation in OrderItem
+    # payments is handled via a reverse relation in Payment
+
     tips = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
     service_charge = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -83,4 +68,3 @@ class Order(models.Model):
     closed_at = models.DateTimeField(null=True, blank=True)
 
     order_closed = models.BooleanField()
-

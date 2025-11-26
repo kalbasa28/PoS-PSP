@@ -26,6 +26,5 @@ class Discount(models.Model):
             ('item', 'Item'),
         ]
     )
-
-    # Maybe there's a better approach for uuid array?
+    
     applicable_product_ids = models.JSONField(default=list, blank=True)

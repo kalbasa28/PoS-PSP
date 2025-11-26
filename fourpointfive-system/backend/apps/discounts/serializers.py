@@ -2,21 +2,21 @@ from rest_framework import serializers
 from .models import Discount
 
 class DiscountSerializer(serializers.ModelSerializer):
-    applicableProductIds = serializers.ListField(
+    applicable_product_ids = serializers.ListField(
         child=serializers.UUIDField(),
-        source='applicable_product_ids',
-        required=False
+        required=False,
+        allow_empty=True,
+        default=[]
     )
 
     class Meta:
         model = Discount
         fields = [
-            'id',
             'business_id',
             'name',
             'percentage',
             'discount_code',
             'expiration',
             'scope',
-            'applicableProductIds',
+            'applicable_product_ids',
         ]

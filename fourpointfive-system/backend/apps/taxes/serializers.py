@@ -4,5 +4,11 @@ from apps.taxes.models import Tax
 class TaxSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tax
-        fields = "__all__"
-        read_only_fields = ("id",)
+        fields = [
+            'business_id',
+            'name',
+            'rate',
+            'effective_from',
+            'effective_to',
+            'jurisdiction',
+        ]

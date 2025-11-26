@@ -14,7 +14,4 @@ class BusinessInfo(models.Model):
     vat_code = models.CharField(max_length=100, null=True, blank=True)
     postal_code = models.CharField(max_length=50)
     country = models.CharField(max_length=100)
-
-    # Should this be Employee or just uuid? In OpenAPI specification it says uuid but for Employee who owns this business
-    #owner_id = models.ForeignKey(Employee, on_delete=models.PROTECT)
     owner_id = models.UUIDField()

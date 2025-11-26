@@ -12,13 +12,9 @@ class Payment(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    order = models.ForeignKey(
-        Order,
-        related_name="payments",
-        on_delete=models.CASCADE,
-        #null=True, # TODO: Need to fix this messing with migrations
-        #blank=True
-    )
+    # Might need to set null=True and blank=True when making migrations
+    # If there is already data in the DB then just pick "ignore for now"
+    order = models.ForeignKey('orders.Order', on_delete=models.CASCADE, related_name='payments')
 
     payment_intent_id = models.CharField(max_length=255)
     charge_id = models.CharField(max_length=255, null=True, blank=True)
@@ -39,14 +35,6 @@ class Payment(models.Model):
 
     currency = models.CharField(max_length=3)
 
-    receipt = models.ForeignKey(
-        "Receipt",
-        on_delete=models.PROTECT,
-        related_name="receipt_payments",
-        null=True,
-        blank=True
-    )
-
 class Receipt(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
@@ -54,7 +42,9 @@ class Receipt(models.Model):
 
     tips = models.JSONField(default=list, blank=True)
 
-    # TODO: orders (Order)
+    # Might want a different relation
+    orders = models.ManyToManyField(Order, related_name='receipts', blank=True)
+    #payments = models.ManyToManyField(Payment, related_name='receipts')
 
     reservation = models.ForeignKey(Reservation, on_delete=models.SET_NULL, null=True, blank=True)
 
