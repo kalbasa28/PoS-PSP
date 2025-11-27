@@ -80,7 +80,6 @@ def tax(request, taxId):
 
     # TODO: Still needs authorization for manager+
     elif request.method == 'PATCH':
-        # TODO: Implement rate change creating new version (for now just update)
         serializer = UpdateTaxSerializer(tax, data=request.data, partial=True)
         if not serializer.is_valid():
             # Missing in YAML specification
