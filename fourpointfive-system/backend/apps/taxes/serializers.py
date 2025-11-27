@@ -8,10 +8,24 @@ class TaxSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tax
         fields = [
+            'id',
             'business_id',
             'name',
             'rate',
             'effectiveFrom',
+            'effectiveTo',
+            'jurisdiction',
+        ]
+        read_only_fields = ['id',]
+
+class UpdateTaxSerializer(serializers.ModelSerializer):
+    effectiveTo = serializers.DateField(source='effective_to', required=False, allow_null=True)
+
+    class Meta:
+        model = Tax
+        fields = [
+            'name',
+            'rate',
             'effectiveTo',
             'jurisdiction',
         ]

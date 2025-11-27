@@ -2,7 +2,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from .models import Tax
-from .serializers import TaxSerializer
+from .serializers import TaxSerializer, UpdateTaxSerializer
 from django.db import models
 from datetime import date
 
@@ -65,3 +65,54 @@ def taxes(request):
         }
 
         return Response({"meta": meta, "items": items}, status=status.HTTP_200_OK)
+
+@api_view(['GET', 'PATCH', 'DELETE'])
+def tax(request, taxId):
+    try:
+        tax = Tax.objects.get(id=taxId)
+    except Tax.DoesNotExist:
+        # Missing in YAML specification
+        return Response(status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'GET':
+        serializer = TaxSerializer(tax)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    # TODO: Still needs authorization for manager+
+    elif request.method == 'PATCH':
+        # TODO: Implement rate change creating new version (for now just update)
+        serializer = UpdateTaxSerializer(tax, data=request.data, partial=True)
+        if not serializer.is_valid():
+            # Missing in YAML specification
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        data = serializer.validated_data
+        rate_changed = 'rate' in data and data['rate'] != tax.rate
+
+        if rate_changed:
+            # Preserve old tax rates in historical records
+            today = date.today()
+            if tax.effective_to is None or tax.effective_to > today:
+                tax.effective_to = today
+                tax.save()
+
+            # Changing rate creates new tax version
+            new_tax = Tax.objects.create(
+                business_id=tax.business_id,
+                name=data.get('name', tax.name),
+                rate=data['rate'],
+                jurisdiction=data.get('jurisdiction', tax.jurisdiction),
+                effective_from=today,
+                effective_to=data.get('effective_to', None),
+            )
+            return Response(TaxSerializer(new_tax).data, status=status.HTTP_200_OK)
+        else:
+            serializer.save()
+            return Response(TaxSerializer(tax).data, status=status.HTTP_200_OK)
+
+    # TODO: Still needs authorization for manager+
+    elif request.method == 'DELETE':
+        # Soft delete for historical preservation
+        tax.effective_to = date.today()
+        tax.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
