@@ -29,7 +29,7 @@ class ServiceChargeConfig(models.Model):
         max_digits=10,
         validators=[
             MinValueValidator(0),
-            MaxValueValidator(1),
+            MaxValueValidator(100),
         ]
     )
 
