@@ -1,0 +1,2494 @@
+openapi: 3.0.3
+info:
+  title: Order & Reservation Management System API
+  version: 1.0.0
+  description: |
+    Complete API for small business order management and service reservations.
+    
+    **Authorization Roles:**
+    - employee: Can create orders, reservations, manage day-to-day operations
+    - manager: Employee + can manage products, discounts, view reports
+    - owner: Manager + can manage employees, business settings
+    - superadmin: Can manage the entire business.
+    
+    **Order Lifecycle:**
+    - Unpaid: Order is open, can be modified, items can be added/removed
+    - Paid: Order is closed when paid for, immutable
+    - Cancelled: Order was cancelled before payment, immutable
+    - AwaitingRefund: Refund initiated on paid order
+    - Refunded: Fully refunded, immutable
+    
+    **Money Format:** Decimal with 2 decimal places
+    **Timestamps:** ISO-8601 UTC format
+    
+servers:
+  - url: https://api.multidollarbusiness.com/v1
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    OrderIdParam:
+      name: orderId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    ItemIdParam:
+      name: itemId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    ReservationIdParam:
+      name: reservationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    EmployeeIdParam:
+      name: employeeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    TaxIdParam:
+      name: taxId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    DiscountIdParam:
+      name: discountId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    ProductIdParam:
+      name: productId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    ServiceIdParam:
+      name: serviceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    BusinessIdParam:
+      name: businessId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    ServiceChargeIdParam:
+      name: serviceChargeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    LimitParam:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+      description: Number of items to return
+
+    OffsetParam:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+      description: Number of items to skip
+
+  schemas:
+    # ==================== ENUMS ====================
+    OrderStatus:
+      type: string
+      enum:
+        - Unpaid
+        - AwaitingRefund
+        - Paid
+        - Cancelled
+        - Refunded
+      description: |
+        Order status:
+        - Unpaid: Open, modifiable
+        - Paid: Closed, immutable (when )
+        - Cancelled: Closed, cancelled before payment
+        - AwaitingRefund: Refund in progress
+        - Refunded: Fully refunded
+
+    PaymentMethod:
+      type: string
+      enum:
+        - Cash
+        - GiftCard
+        - PaymentCard
+      description: Payment method from UML
+
+    ReservationStatus:
+      type: string
+      enum:
+        - Pending
+        - Confirmed
+        - Cancelled
+        - Completed
+        - NoShow
+      description: Reservation status from UML
+
+    VerificationStatus:
+      type: string
+      enum:
+        - Verified
+        - VerificationPending
+        - Unverified
+      description: SMS verification status from UML
+
+    UserRole:
+      type: string
+      enum:
+        - employee
+        - manager
+        - owner
+        - superadmin
+      description: |
+        Authorization roles:
+        - employee: Basic operations
+        - manager: + product/discount management
+        - owner: + employee management for their business
+        - superadmin: Full access across all businesses
+
+    # ==================== PAGINATION ====================
+    PaginationMeta:
+      type: object
+      properties:
+        limit:
+          type: integer
+        offset:
+          type: integer
+        total:
+          type: integer
+        returned:
+          type: integer
+
+    # ==================== ORDER DOMAIN ====================
+    Order:
+      type: object
+      required:
+        - id
+        - business_id
+        - status
+        - createdAt
+        - orderClosed
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        discount:
+          $ref: '#/components/schemas/Discount'
+          nullable: true
+          description: Order-level discount
+        table:
+          type: integer
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        orderItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+        tips:
+          type: number
+          format: double
+          default: 0.0
+          description: Tips amount (Decimal from Receipt.tips)
+        serviceCharge:
+          type: number
+          format: double
+          default: 0.0
+          description: Calculated service charge amount
+        serviceChargeConfig:
+          $ref: '#/components/schemas/ServiceChargeConfig'
+          nullable: true
+          description: Service charge configuration applied to this order
+        subtotal:
+          type: number
+          format: double
+          description: Sum of all line totals before order discount
+        totalDue:
+          type: number
+          format: double
+          description: Final amount including taxes, discounts, tips, service charges
+        totalPaid:
+          type: number
+          format: double
+          default: 0.0
+          description: Sum of captured payments
+        createdAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        orderClosed:
+          type: boolean
+          description: Explicitly tracks if order is closed (from UML)
+
+    OrderItem:
+      type: object
+      required:
+        - id
+        - orderId
+        - productName
+        - unitPrice
+        - quantity
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        inventory:
+          $ref: '#/components/schemas/ItemInventory'
+        productName:
+          type: string
+        unitPrice:
+          type: number
+          format: double
+        quantity:
+          type: integer
+          minimum: 1
+        discount:
+          $ref: '#/components/schemas/Discount'
+          nullable: true
+        appliedTaxes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tax'
+        taxTotal:
+          type: number
+          format: double
+          description: Total tax for this line item
+        lineTotal:
+          type: number
+          format: double
+          description: quantity * unitPrice - discount + taxTotal
+        itemVar:
+          $ref: '#/components/schemas/ItemVariation'
+          nullable: true
+        version:
+          type: integer
+
+    ItemInventory:
+      type: object
+      required:
+        - id
+        - quantityReserved
+        - quantityUsable
+        - unit
+      properties:
+        id:
+          type: string
+          format: uuid
+        quantityReserved:
+          type: integer
+          description: Reserved in open orders (Unpaid status)
+        quantityUsable:
+          type: integer
+          description: Available for sale
+        incomingRefill:
+          type: string
+          format: date
+          nullable: true
+        unit:
+          type: string
+        maxStorableQuantity:
+          type: integer
+          nullable: true
+
+    ItemVariation:
+      type: object
+      required:
+        - id
+        - variation
+        - priceDelta
+      properties:
+        id:
+          type: string
+          format: uuid
+        variation:
+          type: string
+        priceDelta:
+          type: number
+          format: double
+
+    # ==================== PAYMENT DOMAIN ====================
+    Payment:
+      type: object
+      required:
+        - id
+        - orderId
+        - amount
+        - paymentMethod
+        - status
+        - createdAt
+        - currency
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        paymentIntentID:
+          type: string
+          description: Stripe payment intent ID
+        chargeID:
+          type: string
+          nullable: true
+          description: Stripe charge ID
+        refundID:
+          type: string
+          nullable: true
+          description: Stripe refund ID
+        amount:
+          type: number
+          format: double
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethod'
+        status:
+          type: string
+          description: Payment status (pending, captured, failed, refunded)
+        createdAt:
+          type: string
+          format: date-time
+        lastUpdatedAt:
+          type: string
+          format: date-time
+        currency:
+          type: string
+          example: EUR
+
+    Receipt:
+      type: object
+      required:
+        - id
+        - issuedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        business:
+          $ref: '#/components/schemas/BusinessInfo'
+        tips:
+          type: array
+          items:
+            type: number
+            format: double
+          default: []
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+          default: []
+        reservation:
+          $ref: '#/components/schemas/Reservation'
+          nullable: true
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+          minItems: 1
+        issuedAt:
+          type: string
+          format: date-time
+
+    # ==================== RESERVATION DOMAIN ====================
+    Reservation:
+      type: object
+      required:
+        - id
+        - business_id
+        - status
+        - customerName
+        - customerPhoneNum
+        - service
+        - bookedFor
+        - booketAt
+        - smsVerified
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ReservationStatus'
+        customer:
+          $ref: '#/components/schemas/Customer'
+          nullable: true
+        employee:
+          $ref: '#/components/schemas/Employee'
+          description: Assigned employee
+        bookedFor:
+          type: string
+          format: date-time
+          description: Appointment time
+        smsVerified:
+          $ref: '#/components/schemas/VerificationStatus'
+        notes:
+          type: string
+          nullable: true
+        booketAt:
+          type: string
+          format: date-time
+          description: When reservation was created (typo from UML)
+        service:
+          type: string
+          description: Service name or ID reference
+        serviceId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Reference to Service entity
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+          format: email
+        customerPhoneNum:
+          type: string
+        discount:
+          $ref: '#/components/schemas/Discount'
+          nullable: true
+        servicePrice:
+          type: number
+          format: double
+          nullable: true
+
+    Customer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          format: email
+          nullable: true
+
+    # ==================== DISCOUNT & TAX ====================
+    Discount:
+      type: object
+      required:
+        - id
+        - name
+        - percentage
+        - discountCode
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        percentage:
+          type: integer
+          minimum: 0
+          maximum: 100
+        discountCode:
+          type: string
+        expiration:
+          type: string
+          format: date-time
+          nullable: true
+        scope:
+          type: string
+          enum:
+            - order
+            - item
+          description: Whether discount applies to whole order or specific items
+        applicableProductIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: If scope is item, which products this applies to
+
+    Tax:
+      type: object
+      required:
+        - id
+        - business_id
+        - name
+        - rate
+        - effectiveFrom
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        rate:
+          type: number
+          format: double
+          example: 0.21
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type: string
+          format: date
+          nullable: true
+          description: Tax versions preserve historical records
+        jurisdiction:
+          type: string
+          nullable: true
+
+    # ==================== SERVICE CHARGE ====================
+    ServiceChargeConfig:
+      type: object
+      required:
+        - id
+        - business_id
+        - name
+        - percentage
+        - effectiveFrom
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Gratuity
+        percentage:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          example: 0.15
+          description: Service charge as decimal (0.15 = 15%)
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type: string
+          format: date
+          nullable: true
+          description: Historical tracking like Tax
+        isActive:
+          type: boolean
+          default: true
+
+    # ==================== EMPLOYEE ====================
+    Employee:
+      type: object
+      required:
+        - id
+        - business_id
+        - username
+        - passwordHash
+        - firstName
+        - lastName
+        - email
+        - phoneNumber
+        - employedFrom
+        - role
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_id:
+          type: string
+          format: uuid
+          description: Which business this employee belongs to
+        username:
+          type: string
+        passwordHash:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        phoneNumber:
+          type: string
+        employedFrom:
+          type: string
+          format: date
+        employedTo:
+          type: string
+          format: date
+          nullable: true
+        role:
+          $ref: '#/components/schemas/UserRole'
+
+    # ==================== BUSINESS INFO ====================
+    BusinessInfo:
+      type: object
+      required:
+        - id
+        - name
+        - address
+        - email
+        - companyCode
+        - phoneNumber
+        - country
+        - ownerId
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        address:
+          type: string
+        email:
+          type: string
+          format: email
+        companyCode:
+          type: string
+        website:
+          type: string
+          nullable: true
+        phoneNumber:
+          type: string
+        vatCode:
+          type: string
+          nullable: true
+        postalCode:
+          type: string
+        country:
+          type: string
+        ownerId:
+          type: string
+          format: uuid
+          description: Employee who owns this business
+
+    # ==================== SERVICE ENTITY ====================
+    Service:
+      type: object
+      required:
+        - id
+        - business_id
+        - name
+        - durationMinutes
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Haircut and Styling
+        description:
+          type: string
+          nullable: true
+        durationMinutes:
+          type: integer
+          minimum: 5
+          example: 60
+        basePrice:
+          type: number
+          format: double
+          nullable: true
+          description: Default price (can be overridden per reservation)
+        taxId:
+          type: string
+          format: uuid
+        assignedEmployeeIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Employees who can perform this service
+        isActive:
+          type: boolean
+          default: true
+
+    # ==================== REQUEST/RESPONSE OBJECTS ====================
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+
+    LoginResponse:
+      type: object
+      required:
+        - token
+        - employee
+      properties:
+        token:
+          type: string
+          description: JWT bearer token
+        employee:
+          $ref: '#/components/schemas/Employee'
+
+    CreateOrderRequest:
+      type: object
+      required:
+        - business_id
+      properties:
+        business_id:
+          type: string
+          format: uuid
+        table:
+          type: integer
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        discountCode:
+          type: string
+          nullable: true
+
+    UpdateOrderRequest:
+      type: object
+      properties:
+        table:
+          type: integer
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        discountCode:
+          type: string
+          nullable: true
+          description: Update order-level discount
+        tips:
+          type: number
+          format: double
+          description: Add/update tip amount
+        serviceChargeId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Apply service charge configuration
+
+    AddOrderItemRequest:
+      type: object
+      required:
+        - productName
+        - unitPrice
+        - quantity
+      properties:
+        inventoryId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        unitPrice:
+          type: number
+          format: double
+        quantity:
+          type: integer
+          minimum: 1
+        variationId:
+          type: string
+          format: uuid
+          nullable: true
+        discountCode:
+          type: string
+          nullable: true
+
+    UpdateOrderItemRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+        discountCode:
+          type: string
+          nullable: true
+
+    CreatePaymentRequest:
+      type: object
+      required:
+        - amount
+        - paymentMethod
+        - currency
+      properties:
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          description: Partial payment allowed (split checks)
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethod'
+        currency:
+          type: string
+        paymentToken:
+          type: string
+          nullable: true
+          description: Stripe token for PaymentCard
+        giftCardCode:
+          type: string
+          nullable: true
+
+    RefundRequest:
+      type: object
+      required:
+        - amount
+      properties:
+        amount:
+          type: number
+          format: double
+        paymentId:
+          type: string
+          format: uuid
+          nullable: true
+        reason:
+          type: string
+
+    CreateReservationRequest:
+      type: object
+      required:
+        - business_id
+        - service
+        - customerName
+        - customerPhoneNum
+        - bookedFor
+        - employeeId
+      properties:
+        business_id:
+          type: string
+          format: uuid
+        service:
+          type: string
+        serviceId:
+          type: string
+          format: uuid
+          nullable: true
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhoneNum:
+          type: string
+        bookedFor:
+          type: string
+          format: date-time
+        employeeId:
+          type: string
+          format: uuid
+        servicePrice:
+          type: number
+          format: double
+          nullable: true
+        discountCode:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        sendSms:
+          type: boolean
+          default: true
+
+    UpdateReservationRequest:
+      type: object
+      properties:
+        service:
+          type: string
+        serviceId:
+          type: string
+          format: uuid
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhoneNum:
+          type: string
+        bookedFor:
+          type: string
+          format: date-time
+        employeeId:
+          type: string
+          format: uuid
+        servicePrice:
+          type: number
+          format: double
+        notes:
+          type: string
+        sendSms:
+          type: boolean
+
+    CreateEmployeeRequest:
+      type: object
+      required:
+        - business_id
+        - username
+        - password
+        - firstName
+        - lastName
+        - email
+        - phoneNumber
+        - employedFrom
+        - role
+      properties:
+        business_id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        phoneNumber:
+          type: string
+        employedFrom:
+          type: string
+          format: date
+        role:
+          $ref: '#/components/schemas/UserRole'
+
+    UpdateEmployeeRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        phoneNumber:
+          type: string
+        employedTo:
+          type: string
+          format: date
+        role:
+          $ref: '#/components/schemas/UserRole'
+
+    CreateTaxRequest:
+      type: object
+      required:
+        - business_id
+        - name
+        - rate
+        - effectiveFrom
+      properties:
+        business_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        rate:
+          type: number
+          format: double
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type: string
+          format: date
+        jurisdiction:
+          type: string
+
+    UpdateTaxRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        rate:
+          type: number
+          format: double
+        effectiveTo:
+          type: string
+          format: date
+        jurisdiction:
+          type: string
+
+    CreateDiscountRequest:
+      type: object
+      required:
+        - business_id
+        - name
+        - percentage
+        - discountCode
+      properties:
+        business_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        percentage:
+          type: integer
+        discountCode:
+          type: string
+        expiration:
+          type: string
+          format: date-time
+        scope:
+          type: string
+          enum:
+            - order
+            - item
+        applicableProductIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    UpdateDiscountRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        percentage:
+          type: integer
+        expiration:
+          type: string
+          format: date-time
+        scope:
+          type: string
+        applicableProductIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    CreateProductRequest:
+      type: object
+      required:
+        - business_id
+        - name
+        - unitPrice
+        - taxId
+      properties:
+        business_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        unitPrice:
+          type: number
+          format: double
+        taxId:
+          type: string
+          format: uuid
+        variations:
+          type: array
+          items:
+            type: object
+            required:
+              - variation
+              - priceDelta
+            properties:
+              variation:
+                type: string
+              priceDelta:
+                type: number
+                format: double
+        inventory:
+          type: object
+          properties:
+            quantityUsable:
+              type: integer
+            unit:
+              type: string
+            maxStorableQuantity:
+              type: integer
+
+    UpdateProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        unitPrice:
+          type: number
+          format: double
+        taxId:
+          type: string
+          format: uuid
+
+    CreateServiceRequest:
+      type: object
+      required:
+        - business_id
+        - name
+        - durationMinutes
+        - taxId
+      properties:
+        business_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        durationMinutes:
+          type: integer
+        basePrice:
+          type: number
+          format: double
+        taxId:
+          type: string
+          format: uuid
+        assignedEmployeeIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    UpdateServiceRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        durationMinutes:
+          type: integer
+        basePrice:
+          type: number
+          format: double
+        taxId:
+          type: string
+          format: uuid
+        assignedEmployeeIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        isActive:
+          type: boolean
+
+    CreateBusinessRequest:
+      type: object
+      required:
+        - name
+        - address
+        - email
+        - companyCode
+        - phoneNumber
+        - country
+        - ownerId
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        email:
+          type: string
+        companyCode:
+          type: string
+        website:
+          type: string
+        phoneNumber:
+          type: string
+        vatCode:
+          type: string
+        postalCode:
+          type: string
+        country:
+          type: string
+        ownerId:
+          type: string
+          format: uuid
+          description: Employee ID who will own this business
+
+    UpdateBusinessRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        email:
+          type: string
+        website:
+          type: string
+        phoneNumber:
+          type: string
+        vatCode:
+          type: string
+        postalCode:
+          type: string
+
+    CreateServiceChargeRequest:
+      type: object
+      required:
+        - business_id
+        - name
+        - percentage
+        - effectiveFrom
+      properties:
+        business_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        percentage:
+          type: number
+          format: double
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type: string
+          format: date
+
+    UpdateServiceChargeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        percentage:
+          type: number
+          format: double
+        effectiveTo:
+          type: string
+          format: date
+        isActive:
+          type: boolean
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+
+# ==================== PATHS ====================
+paths:
+  # ==================== AUTHENTICATION ====================
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Login and get JWT token
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Invalid credentials
+
+  /auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: Logout (invalidate token)
+      operationId: logout
+      responses:
+        '204':
+          description: Logged out
+
+  /auth/me:
+    get:
+      tags:
+        - Authentication
+      summary: Get current authenticated employee
+      operationId: getCurrentEmployee
+      responses:
+        '200':
+          description: Current employee
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '401':
+          description: Not authenticated
+
+  # ==================== ORDER ENDPOINTS ====================
+  /orders:
+    post:
+      tags:
+        - Orders
+      summary: Create new order
+      description: |
+        **Authorization:** employee, manager, owner
+        Creates new order with status Unpaid (open).
+      operationId: createOrder
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+        '409':
+          description: Conflict
+
+    get:
+      tags:
+        - Orders
+      summary: List orders
+      description: |
+        **Authorization:** employee+ (filtered by business_id for non-superadmin)
+      operationId: listOrders
+      parameters:
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/OffsetParam'
+        - name: business_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - name: location
+          in: query
+          schema:
+            type: string
+        - name: table
+          in: query
+          schema:
+            type: integer
+        - name: from_date
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to_date
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: min_total
+          in: query
+          schema:
+            type: number
+            format: double
+        - name: max_total
+          in: query
+          schema:
+            type: number
+            format: double
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [createdAt, closedAt, totalDue, status]
+            default: createdAt
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+      responses:
+        '200':
+          description: List of orders with pagination metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+
+  /orders/{orderId}:
+    parameters:
+      - $ref: '#/components/parameters/OrderIdParam'
+
+    get:
+      tags:
+        - Orders
+      summary: Get order by ID
+      operationId: getOrder
+      responses:
+        '200':
+          description: Order details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          description: Not found
+
+    patch:
+      tags:
+        - Orders
+      summary: Update order (table, tip, discount, service charge)
+      description: |
+        **Authorization:** employee+
+        **Can only update orders with status Unpaid.**
+        Returns 409 if order is closed.
+      operationId: updateOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderRequest'
+      responses:
+        '200':
+          description: Order updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '409':
+          description: Order is closed, cannot modify
+
+    delete:
+      tags:
+        - Orders
+      summary: Cancel order
+      description: |
+        **Authorization:** employee+
+        **Only works if status is Unpaid.**
+        Sets status to Cancelled.
+      operationId: cancelOrder
+      responses:
+        '200':
+          description: Order cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '409':
+          description: Cannot cancel (already paid/closed)
+
+  /orders/{orderId}/items:
+    parameters:
+      - $ref: '#/components/parameters/OrderIdParam'
+
+    post:
+      tags:
+        - Orders
+      summary: Add item to order
+      description: |
+        **Authorization:** employee+
+        **Only works if status is Unpaid.**
+        Inventory: quantityReserved increases when item added.
+      operationId: addOrderItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddOrderItemRequest'
+      responses:
+        '201':
+          description: Item added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderItem'
+        '409':
+          description: Order is closed
+
+  /orders/{orderId}/items/{itemId}:
+    parameters:
+      - $ref: '#/components/parameters/OrderIdParam'
+      - $ref: '#/components/parameters/ItemIdParam'
+
+    patch:
+      tags:
+        - Orders
+      summary: Update order item
+      description: |
+        **Authorization:** employee+
+        **Only works if status is Unpaid.**
+      operationId: updateOrderItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderItemRequest'
+      responses:
+        '200':
+          description: Item updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderItem'
+        '409':
+          description: Order is closed
+
+    delete:
+      tags:
+        - Orders
+      summary: Remove item from order
+      description: |
+        **Authorization:** employee+
+        **Only works if status is Unpaid.**
+        Inventory: quantityReserved decreases.
+      operationId: removeOrderItem
+      responses:
+        '204':
+          description: Item removed
+        '409':
+          description: Order is closed
+
+  /orders/{orderId}/payments:
+    parameters:
+      - $ref: '#/components/parameters/OrderIdParam'
+
+    post:
+      tags:
+        - Payments
+      summary: Create payment (supports split checks)
+      description: |
+        **Authorization:** employee+
+        **Order must be Unpaid.**
+        - Supports partial payments (split checks)
+        - When totalPaid >= totalDue, status automatically changes to Paid
+        - Inventory: quantityReserved → 0, quantityUsable decreases
+        - PaymentCard: integrates with Stripe
+      operationId: createPayment
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePaymentRequest'
+      responses:
+        '200':
+          description: Payment processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '402':
+          description: Payment failed
+        '409':
+          description: Order already closed
+
+  /orders/{orderId}/refund:
+    parameters:
+      - $ref: '#/components/parameters/OrderIdParam'
+
+    post:
+      tags:
+        - Payments
+      summary: Refund payment
+      description: |
+        **Authorization:** manager+
+        **Only works if status is Paid.**
+        - Partial refunds supported
+        - Status changes: Paid → AwaitingRefund → Refunded
+        - Inventory not restored
+      operationId: refundPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+      responses:
+        '200':
+          description: Refund processed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  refundedAmount:
+                    type: number
+                    format: double
+                  refundID:
+                    type: string
+        '400':
+          description: Invalid refund
+        '409':
+          description: Refund exceeds paid amount
+
+  /orders/{orderId}/receipt:
+    parameters:
+      - $ref: '#/components/parameters/OrderIdParam'
+
+    get:
+      tags:
+        - Orders
+      summary: Get receipt
+      description: |
+        Returns receipt with all costs, taxes, discounts, service charges calculated.
+        **Only available for closed orders (Paid, Refunded).**
+      operationId: getReceipt
+      responses:
+        '200':
+          description: Receipt data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          description: Order not closed
+
+  # ==================== RESERVATION ENDPOINTS ====================
+  /reservations:
+    post:
+      tags:
+        - Reservations
+      summary: Create reservation
+      description: |
+        **Authorization:** employee+
+        - SMS sent automatically if sendSms=true
+        - Employee must be available at appointment time
+      operationId: createReservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservationRequest'
+      responses:
+        '201':
+          description: Reservation created, SMS sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '409':
+          description: Time slot unavailable
+
+    get:
+      tags:
+        - Reservations
+      summary: List reservations
+      operationId: listReservations
+      parameters:
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/OffsetParam'
+        - name: business_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: employee_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReservationStatus'
+        - name: from_date
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to_date
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: customerName
+          in: query
+          schema:
+            type: string
+          description: Partial match on customer name
+        - name: customerPhone
+          in: query
+          schema:
+            type: string
+        - name: serviceId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: smsVerified
+          in: query
+          schema:
+            $ref: '#/components/schemas/VerificationStatus'
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [bookedFor, booketAt, service, servicePrice]
+            default: bookedFor
+          description: Field to sort by
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+          description: Sort order
+      responses:
+        '200':
+          description: List of reservations with pagination metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Reservation'
+
+  /reservations/{reservationId}:
+    parameters:
+      - $ref: '#/components/parameters/ReservationIdParam'
+
+    get:
+      tags:
+        - Reservations
+      summary: Get reservation by ID
+      operationId: getReservation
+      responses:
+        '200':
+          description: Reservation details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+
+    patch:
+      tags:
+        - Reservations
+      summary: Update reservation
+      description: |
+        **Authorization:** employee+
+        SMS sent if sendSms=true and appointment time changed.
+      operationId: updateReservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReservationRequest'
+      responses:
+        '200':
+          description: Reservation updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '409':
+          description: Time conflict
+
+    delete:
+      tags:
+        - Reservations
+      summary: Cancel reservation
+      description: |
+        **Authorization:** employee+
+        Sets status to Cancelled. SMS notification sent.
+      operationId: cancelReservation
+      responses:
+        '200':
+          description: Reservation cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+
+  /reservations/{reservationId}/complete:
+    parameters:
+      - $ref: '#/components/parameters/ReservationIdParam'
+
+    post:
+      tags:
+        - Reservations
+      summary: Mark reservation as completed
+      operationId: completeReservation
+      responses:
+        '200':
+          description: Reservation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+
+  /reservations/{reservationId}/no-show:
+    parameters:
+      - $ref: '#/components/parameters/ReservationIdParam'
+
+    post:
+      tags:
+        - Reservations
+      summary: Mark as no-show
+      operationId: markNoShow
+      responses:
+        '200':
+          description: Marked as no-show
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+
+  # ==================== EMPLOYEE ENDPOINTS ====================
+  /employees:
+    post:
+      tags:
+        - Employees
+      summary: Create employee
+      description: |
+        **Authorization:**
+        - owner: Can create employees for their business
+        - superadmin: Can create for any business
+      operationId: createEmployee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEmployeeRequest'
+      responses:
+        '201':
+          description: Employee created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '403':
+          description: Forbidden (cannot create for other business)
+        '409':
+          description: Username exists
+
+    get:
+      tags:
+        - Employees
+      summary: List employees
+      description: |
+        **Authorization:**
+        - employee/manager: See employees in their business
+        - owner: See employees in their business
+        - superadmin: See all employees
+      operationId: listEmployees
+      parameters:
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/OffsetParam'
+        - name: business_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: role
+          in: query
+          schema:
+            $ref: '#/components/schemas/UserRole'
+        - name: firstName
+          in: query
+          schema:
+            type: string
+          description: Filter by first name (partial match)
+        - name: lastName
+          in: query
+          schema:
+            type: string
+          description: Filter by last name (partial match)
+        - name: employedFrom
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Filter employees hired on or after this date
+        - name: isActive
+          in: query
+          schema:
+            type: boolean
+          description: Filter active employees (employedTo is null)
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [firstName, lastName, email, employedFrom, role]
+          description: Field to sort by
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+          description: Sort order
+      responses:
+        '200':
+          description: List of employees with pagination metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Employee'
+
+  /employees/{employeeId}:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeIdParam'
+
+    get:
+      tags:
+        - Employees
+      summary: Get employee by ID
+      operationId: getEmployee
+      responses:
+        '200':
+          description: Employee details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+
+    patch:
+      tags:
+        - Employees
+      summary: Update employee
+      description: |
+        **Authorization:**
+        - owner: Can edit employees in their business
+        - superadmin: Can edit anyone
+      operationId: updateEmployee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEmployeeRequest'
+      responses:
+        '200':
+          description: Employee updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '403':
+          description: Forbidden
+
+    delete:
+      tags:
+        - Employees
+      summary: Delete employee
+      description: |
+        **Authorization:**
+        - owner: Can delete employees in their business
+        - superadmin: Can delete anyone
+      operationId: deleteEmployee
+      responses:
+        '204':
+          description: Employee deleted
+        '403':
+          description: Forbidden
+
+  # ==================== BUSINESS ENDPOINTS ====================
+  /businesses:
+    post:
+      tags:
+        - Businesses
+      summary: Create business
+      description: |
+        **Authorization:** superadmin only
+      operationId: createBusiness
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBusinessRequest'
+      responses:
+        '201':
+          description: Business created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessInfo'
+
+    get:
+      tags:
+        - Businesses
+      summary: List businesses
+      description: |
+        **Authorization:**
+        - employee/manager/owner: See their business only
+        - superadmin: See all businesses
+      operationId: listBusinesses
+      parameters:
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/OffsetParam'
+        - name: country
+          in: query
+          schema:
+            type: string
+          description: Filter by country
+        - name: name
+          in: query
+          schema:
+            type: string
+          description: Partial match on business name
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [name, country]
+            default: name
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        '200':
+          description: List of businesses with pagination metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BusinessInfo'
+
+  /businesses/{businessId}:
+    parameters:
+      - $ref: '#/components/parameters/BusinessIdParam'
+
+    get:
+      tags:
+        - Businesses
+      summary: Get business by ID
+      operationId: getBusiness
+      responses:
+        '200':
+          description: Business details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessInfo'
+
+    patch:
+      tags:
+        - Businesses
+      summary: Update business
+      description: |
+        **Authorization:**
+        - owner: Can update their business
+        - superadmin: Can update any business
+      operationId: updateBusiness
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBusinessRequest'
+      responses:
+        '200':
+          description: Business updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessInfo'
+        '403':
+          description: Forbidden
+
+  # ==================== TAX ENDPOINTS ====================
+  /taxes:
+    post:
+      tags:
+        - Taxes
+      summary: Create tax
+      description: |
+        **Authorization:** manager+
+        Tax versions preserve historical records (effectiveFrom/To dates).
+      operationId: createTax
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaxRequest'
+      responses:
+        '201':
+          description: Tax created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tax'
+
+    get:
+      tags:
+        - Taxes
+      summary: List taxes
+      description: |
+        **Authorization:** employee+
+      operationId: listTaxes
+      parameters:
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/OffsetParam'
+        - name: business_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: active_only
+          in: query
+          schema:
+            type: boolean
+            default: true
+          description: Only return taxes effective at current date
+        - name: jurisdiction
+          in: query
+          schema:
+            type: string
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [name, rate, effectiveFrom]
+            default: name
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        '200':
+          description: List of taxes with pagination metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tax'
+
+  /taxes/{taxId}:
+    parameters:
+      - $ref: '#/components/parameters/TaxIdParam'
+
+    get:
+      tags:
+        - Taxes
+      summary: Get tax by ID
+      operationId: getTax
+      responses:
+        '200':
+          description: Tax details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tax'
+
+    patch:
+      tags:
+        - Taxes
+      summary: Update tax
+      description: |
+        **Authorization:** manager+
+        **IMPORTANT:** Changing rate creates new tax version (new effectiveFrom).
+        Historical records preserve old tax rates.
+      operationId: updateTax
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaxRequest'
+      responses:
+        '200':
+          description: Tax updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tax'
+
+    delete:
+      tags:
+        - Taxes
+      summary: Delete tax
+      description: |
+        **Authorization:** manager+
+        Sets effectiveTo to current date (soft delete for historical preservation).
+      operationId: deleteTax
+      responses:
+        '204':
+          description: Tax deleted (effectiveTo set)
+
+  # ==================== DISCOUNT ENDPOINTS ====================
+  /discounts:
+    post:
+      tags:
+        - Discounts
+      summary: Create discount
+      description: |
+        **Authorization:** manager+
+        Discounts can be order-level or item-level (specific products).
+      operationId: createDiscount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDiscountRequest'
+      responses:
+        '201':
+          description: Discount created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Discount'
+        '409':
+          description: Discount code already exists
+
+    get:
+      tags:
+        - Discounts
+      summary: List discounts
+      description: |
+        **Authorization:** employee+
+      operationId: listDiscounts
+      parameters:
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/OffsetParam'
+        - name: business_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: active_only
+          in: query
+          schema:
+            type: boolean
+            default: true
+          description: Only return non-expired discounts
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum:
+              - order
+              - item
+        - name: min_percentage
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+        - name: max_percentage
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [name, percentage, expiration]
+            default: name
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        '200':
+          description: List of discounts with pagination metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Discount'
+
+  /discounts/{discountId}:
+    parameters:
+      - $ref: '#/components/parameters/DiscountIdParam'
+
+    get:
+      tags:
+        - Discounts
+      summary: Get discount by ID
+      operationId: getDiscount
+      responses:
+        '200':
+          description: Discount details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Discount'
+
+    patch:
+      tags:
+        - Discounts
+      summary: Update discount
+      description: |
+        **Authorization:** manager+
+      operationId: updateDiscount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDiscountRequest'
+      responses:
+        '200':
+          description: Discount updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Discount'
+
+    delete:
+      tags:
+        - Discounts
+      summary: Delete discount
+      description: |
+        **Authorization:** manager+
+      operationId: deleteDiscount
+      responses:
+        '204':
+          description: Discount deleted
+
+  /discounts/validate/{discountCode}:
+    parameters:
+      - name: discountCode
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - Discounts
+      summary: Validate discount code
+      operationId: validateDiscount
+      responses:
+        '200':
+          description: Discount valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Discount'
+        '404':
+          description: Invalid or expired discount code:()
