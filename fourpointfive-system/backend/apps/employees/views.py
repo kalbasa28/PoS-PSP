@@ -1,19 +1,15 @@
 from django.db import IntegrityError
-from django.shortcuts import get_object_or_404, render
+from rest_framework import get_object_or_404, status
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
 from .models import Employee
 from .serializers import EmployeeSerializer, EmployeeCreateSerializer
 from helpers import has_unique_error
 
-@api_view(['GET', 'POST'])
+@api_view(['POST', 'GET'])
 def employees(request):
-    if request.method == 'GET':
-        employees = Employee.objects.all()
-        serializer = EmployeeSerializer(employees, many=True)
-        return Response(serializer.data)
-    
-    elif request.method == 'POST':
+    # TODO: Still needs to check authorization for owner and superadmin
+    if request.method == 'POST':
         serializer = EmployeeCreateSerializer(data=request.data)
         if serializer.is_valid():
             try:
@@ -32,14 +28,16 @@ def employee(request, id):
 
     if request.method == 'GET':
         serializer = EmployeeSerializer(employee)
-        return Response(serializer.data)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
+    # TODO: Still needs to check authorization for owner and superadmin
     elif request.method == 'PATCH':
         serializer = EmployeeSerializer(employee, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
 
+    # TODO: Still needs to check authorization for owner and superadmin
     elif request.method == 'DELETE':
         employee.delete()
-        return Response(status=204)
+        return Response(status=status.HTTP_204_NO_CONTENT)
