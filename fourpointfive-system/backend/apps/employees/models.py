@@ -24,6 +24,8 @@ class Employee(models.Model):
         ('owner', 'Owner'),
         ('superadmin', 'Superadmin')
     ], default='employee')
+    
+    token_version = models.IntegerField(default=0)
 
     def set_password(self, raw_password):
         self.password_hash = make_password(raw_password)
