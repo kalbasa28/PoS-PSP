@@ -1,3 +1,5 @@
+import uuid
+
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -22,10 +24,17 @@ def taxes(request):
         business_id = request.query_params.get('business_id')
         if not business_id:
             return Response({"detail": "business_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            uuid.UUID(business_id)
+        except ValueError:
+            return Response(
+                {"business_id": "Must be a valid UUID"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         taxes = Tax.objects.filter(business_id=business_id)
 
-        # Only return non-expired discounts
+        # Only return taxes effective at the current date
         active_only = request.query_params.get('active_only', 'true').lower() == 'true'
         if active_only:
             today = date.today()
@@ -47,8 +56,18 @@ def taxes(request):
         ordering = sort_by if sort_order == 'asc' else f'-{sort_by}'
         taxes = taxes.order_by(ordering)
 
-        limit = int(request.query_params.get('limit', 20))
-        offset = int(request.query_params.get('offset', 0))
+        try:
+            limit = int(request.query_params.get('limit', 20))
+        except (ValueError, TypeError):
+            return Response({"detail": "limit must be an integer"},
+                            status=status.HTTP_400_BAD_REQUEST
+            )
+        try:
+            offset = int(request.query_params.get('offset', 0))
+        except (ValueError, TypeError):
+            return Response({"detail": "offset must be an integer"},
+                            status=status.HTTP_400_BAD_REQUEST
+            )
         if limit < 1 or limit > 100:
             return Response({"detail": "limit must be between 1 and 100"}, status=status.HTTP_400_BAD_REQUEST)
         if offset < 0:
