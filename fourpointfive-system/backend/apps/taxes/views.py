@@ -47,8 +47,20 @@ def taxes(request):
         ordering = sort_by if sort_order == 'asc' else f'-{sort_by}'
         taxes = taxes.order_by(ordering)
 
-        limit = int(request.query_params.get('limit', 20))
-        offset = int(request.query_params.get('offset', 0))
+
+        limit = request.query_params.get('limit', 20)
+        offset = request.query_params.get('offset', 0)
+
+        try:
+            offset = int(offset)
+        except ValueError:
+            offset = 0
+
+        try:
+            limit = int(limit)
+        except ValueError:
+            limit = 20
+
         if limit < 1 or limit > 100:
             return Response({"detail": "limit must be between 1 and 100"}, status=status.HTTP_400_BAD_REQUEST)
         if offset < 0:
