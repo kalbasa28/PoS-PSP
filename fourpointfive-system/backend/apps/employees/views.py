@@ -15,12 +15,12 @@ def employees(request):
             try:
                 serializer.save()
             except IntegrityError:
-                return Response({"conflict": "employee with this username already exists."}, status=409)
+                return Response({"conflict": "employee with this username already exists."}, status=status.HTTP_409_CONFLICT)
             
         if has_unique_error(serializer.errors):
-            return Response({"conflict": "employee with this username already exists."}, status=409)
+            return Response({"conflict": "employee with this username already exists."}, status=status.HTTP_409_CONFLICT)
         
-        return Response(serializer.data, status=201)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 @api_view(['GET', 'PATCH', 'DELETE'])
 def employee(request, id):
