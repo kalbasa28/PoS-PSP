@@ -2,18 +2,41 @@ from rest_framework import serializers
 from .models import Employee
 
 class EmployeeSerializer(serializers.ModelSerializer):
+    passwordHash = serializers.CharField(source='password_hash')
+    firstName = serializers.CharField(source='first_name')
+    lastName = serializers.CharField(source='last_name')
+    phoneNumber = serializers.CharField(source='phone_number')
+    employedFrom = serializers.DateField(source='employed_from')
+    employedTo = serializers.DateField(source='employed_to', required=False, allow_null=True)
     
     class Meta:
         model = Employee
-        fields = '__all__'  
-        read_only_fields = ('id', 'business_id', 'employed_from')
+        fields = [
+            'id',
+            'business_id',
+            'username',
+            'passwordHash',
+            'firstName',
+            'lastName',
+            'email',
+            'phoneNumber',
+            'employedFrom',
+            'employedTo',
+            'role'
+        ]  
+        read_only_fields = ('id', 'business_id', 'employedFrom')
 
 class EmployeeCreateSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
+    firstName = serializers.CharField(source='first_name')
+    lastName = serializers.CharField(source='last_name')
+    phoneNumber = serializers.CharField(source='phone_number')
+    employedFrom = serializers.DateField(source='employed_from')
+    employedTo = serializers.DateField(source='employed_to', required=False, allow_null=True)
 
     class Meta:
         model = Employee
-        fields = ('business_id', 'username', 'password', 'first_name', 'last_name', 'email', 'phone_number', 'employed_from', 'role')
+        fields = ('business_id', 'username', 'password', 'firstName', 'lastName', 'email', 'phoneNumber', 'employedFrom', 'employedTo', 'role')
 
     def create(self, validated_data):
         password = validated_data.pop('password')
