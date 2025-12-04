@@ -1,11 +1,11 @@
 import uuid
 from rest_framework.decorators import api_view
-from apps.discounts.serializers import DiscountSerializer
-from rest_framework import status, exceptions
+from apps.discounts.serializers import DiscountSerializer, UpdateDiscountSerializer
+from rest_framework import status, exceptions, serializers
 from rest_framework.response import Response
 from .models import Discount
 from django.db import models
-from datetime import datetime
+from django.utils import timezone
 
 @api_view(['POST', 'GET'])
 def discounts(request):
@@ -20,8 +20,8 @@ def discounts(request):
             error_codes = e.get_codes()
 
             if (isinstance(error_codes, dict) and
-                "discount_code" in error_codes and
-                "discount_code conflict" in error_codes["discount_code"]
+                "discountCode" in error_codes and
+                "discountCode conflict" in error_codes["discountCode"]
             ):
                 return Response(e.detail, status=status.HTTP_409_CONFLICT)
 
@@ -49,7 +49,7 @@ def discounts(request):
         # Only return non-expired discounts
         active_only = request.query_params.get('active_only', 'true').lower() == 'true'
         if active_only:
-            now = datetime.now()
+            now = timezone.now()
             discounts = discounts.filter(
                 models.Q(expiration__isnull=True) | models.Q(expiration__gt=now)
             )
@@ -63,15 +63,19 @@ def discounts(request):
                 )
             discounts = discounts.filter(scope=scope)
 
-        # There's probably a nicer way of doing this
         min_raw_percentage = request.query_params.get('min_percentage')
         max_raw_percentage = request.query_params.get('max_percentage')
-        min_percentage, error = _parse_percentage(min_raw_percentage , "min_percentage")
-        if error:
-            return error
-        max_percentage, error = _parse_percentage(max_raw_percentage, "max_percentage")
-        if error:
-            return error
+        try:
+            min_percentage = None
+            if min_raw_percentage is not None:
+                field = serializers.IntegerField(min_value=0, max_value=100)
+                min_percentage = field.to_internal_value(min_raw_percentage)
+            max_percentage = None
+            if max_raw_percentage is not None:
+                field = serializers.IntegerField(min_value=0, max_value=100)
+                max_percentage = field.to_internal_value(max_raw_percentage)
+        except serializers.ValidationError as e:
+            return Response(e.detail, status=status.HTTP_400_BAD_REQUEST)
         if min_percentage is not None and max_percentage is not None:
             if min_percentage > max_percentage:
                 return Response({"detail": "min_percentage cannot be greater than max_percentage"},
@@ -123,18 +127,74 @@ def discounts(request):
 
         return Response({"meta": meta, "items": items}, status=status.HTTP_200_OK)
 
-def _parse_percentage(value, field_name):
-    if value is None:
-        return None, None
+@api_view(['GET', 'PATCH', 'DELETE'])
+def discount(request, discountId):
+    try:
+        discount = Discount.objects.get(id=discountId)
+    except Discount.DoesNotExist:
+        # Missing in YAML specification
+        return Response(status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'GET':
+        serializer = DiscountSerializer(discount)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    # TODO: Still needs authorization for manager+
+    elif request.method == 'PATCH':
+        serializer = UpdateDiscountSerializer(
+            discount,
+            data=request.data,
+            partial=True
+        )
+
+        try:
+            serializer.is_valid(raise_exception=True)
+        except exceptions.ValidationError as e:
+            return Response(e.detail, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer.save()
+        return Response(DiscountSerializer(discount).data, status=status.HTTP_200_OK)
+
+    # TODO: Still needs authorization for manager+
+    elif request.method == 'DELETE':
+        discount.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+@api_view(['GET'])
+def discounts_validate(request, discountCode):
+    # Although not in YAML specification, it makes sense that uniqueness
+    # of each code would be tied to a business, rather than globally
+    business_id = request.query_params.get('business_id')
+    if not business_id:
+        return Response(
+            {"detail": "business_id query parameter is required"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    try:
+        uuid.UUID(business_id)
+    except ValueError:
+        return Response(
+            {"business_id": "Must be a valid UUID"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
     try:
-        v = int(value)
-    except ValueError:
-        return None, Response({field_name: "Must be an integer"},
-                              status=status.HTTP_400_BAD_REQUEST)
+        discount = Discount.objects.get(
+            business_id=business_id,
+            discount_code=discountCode
+        )
+    except Discount.DoesNotExist:
+        return Response(
+            {"detail": "Invalid or expired discount code"},
+            status=status.HTTP_404_NOT_FOUND
+        )
 
-    if not (0 <= v <= 100):
-        return None, Response({field_name: "Must be between 0 and 100"},
-                              status=status.HTTP_400_BAD_REQUEST)
+    now = timezone.now()
+    if discount.expiration and discount.expiration < now:
+        return Response(
+            {"detail": "Invalid or expired discount code"},
+            status=status.HTTP_404_NOT_FOUND
+        )
 
-    return v, None
+    serializer = DiscountSerializer(discount)
+    return Response(serializer.data, status=status.HTTP_200_OK)

@@ -8,7 +8,7 @@ class DiscountSerializer(serializers.ModelSerializer):
         child=serializers.UUIDField(),
         required=False,
         allow_empty=True,
-        default=[]
+        default=list
     )
 
     class Meta:
@@ -25,10 +25,10 @@ class DiscountSerializer(serializers.ModelSerializer):
 
 
     def create(self, validated_data):
-        validated_data["applicable_product_ids"] = [
-            str(x) for x in validated_data.get("applicable_product_ids", [])
-        ]
-
+        if "applicable_product_ids" in validated_data:
+            validated_data["applicable_product_ids"] = [
+                str(x) for x in validated_data["applicable_product_ids"]
+            ]
         return super().create(validated_data)
 
     def validate(self, data):
@@ -42,8 +42,48 @@ class DiscountSerializer(serializers.ModelSerializer):
             if Discount.objects.filter(business_id=business_id,
                                        discount_code=discount_code).exists():
                 raise serializers.ValidationError(
-                    {"discount_code": "Discount code already exists"},
-                    code='discount_code conflict'
+                    {"discountCode": "Discount code already exists"},
+                    code='discountCode conflict'
                 )
 
         return data
+
+    def validate_percentage(self, value):
+        if value < 0 or value > 100:
+            raise serializers.ValidationError(
+                "Percentage must be between 0 and 100"
+            )
+        return value
+
+class UpdateDiscountSerializer(serializers.ModelSerializer):
+    applicableProductIds = serializers.ListField(
+        source='applicable_product_ids',
+        child=serializers.UUIDField(),
+        required=False,
+        allow_empty=True,
+        default=[]
+    )
+
+    class Meta:
+        model = Discount
+        fields = [
+            'name',
+            'percentage',
+            'expiration',
+            'scope',
+            'applicableProductIds',
+        ]
+
+    def validate_percentage(self, value):
+        if value is not None and (value < 0 or value > 100):
+            raise serializers.ValidationError(
+                "Percentage must be between 0 and 100"
+            )
+        return value
+
+    def update(self, instance, validated_data):
+        if "applicable_product_ids" in validated_data:
+            validated_data["applicable_product_ids"] = [
+                str(x) for x in validated_data["applicable_product_ids"]
+            ]
+        return super().update(instance, validated_data)
