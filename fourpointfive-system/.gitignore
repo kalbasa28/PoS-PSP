@@ -136,6 +136,7 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+source/
 
 # Spyder project settings
 .spyderproject
@@ -410,6 +411,7 @@ tags
 [._]*.un~
 
 ### VisualStudioCode ###
+.vscode
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json

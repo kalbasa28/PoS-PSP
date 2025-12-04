@@ -12,7 +12,7 @@ class Employee(models.Model):
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
 
-    email = models.EmailField(unique=True)
+    email = models.EmailField()
     phone_number = models.CharField(max_length=20)
 
     employed_from = models.DateField()
@@ -24,6 +24,8 @@ class Employee(models.Model):
         ('owner', 'Owner'),
         ('superadmin', 'Superadmin')
     ], default='employee')
+    
+    token_version = models.IntegerField(default=0)
 
     def set_password(self, raw_password):
         self.password_hash = make_password(raw_password)

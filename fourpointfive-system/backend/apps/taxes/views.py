@@ -68,6 +68,7 @@ def taxes(request):
             return Response({"detail": "offset must be an integer"},
                             status=status.HTTP_400_BAD_REQUEST
             )
+
         if limit < 1 or limit > 100:
             return Response({"detail": "limit must be between 1 and 100"}, status=status.HTTP_400_BAD_REQUEST)
         if offset < 0:
