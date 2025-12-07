@@ -8,11 +8,9 @@ from django.db import models
 class OrderItem(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    # Might need to set null=True and blank=True when making migrations
-    # If there is already data in the DB then just pick "ignore for now"
     order = models.ForeignKey('Order', on_delete=models.CASCADE, related_name='order_items')
 
-    inventory = models.ForeignKey(ItemInventory, on_delete=models.PROTECT)
+    inventory = models.ForeignKey(ItemInventory, on_delete=models.PROTECT, null=True, blank=True)
 
     product_name = models.CharField(max_length=255)
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
@@ -20,7 +18,6 @@ class OrderItem(models.Model):
 
     discount = models.ForeignKey(Discount, on_delete=models.PROTECT, null=True, blank=True)
 
-    # Not sure if one order item can have multiple taxes applied to it
     applied_taxes = models.ManyToManyField(Tax, related_name="taxed_order_items", blank=True)
 
     tax_total = models.DecimalField(max_digits=10, decimal_places=2)
@@ -32,11 +29,11 @@ class OrderItem(models.Model):
 
 class Order(models.Model):
     class OrderStatus(models.TextChoices):
-        UNPAID = 'unpaid', 'Unpaid'
-        AWAITING_REFUND = 'awaiting_refund', 'Awaiting Refund'
-        PAID = 'paid', 'Paid'
-        CANCELLED = 'cancelled', 'Cancelled'
-        REFUNDED = 'refunded', 'Refunded'
+        UNPAID = 'Unpaid', 'Unpaid'
+        AWAITING_REFUND = 'AwaitingRefund', 'Awaiting Refund'
+        PAID = 'Paid', 'Paid'
+        CANCELLED = 'Cancelled', 'Cancelled'
+        REFUNDED = 'Refunded', 'Refunded'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
