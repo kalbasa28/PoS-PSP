@@ -6,9 +6,9 @@ from django.db import models
 
 class Payment(models.Model):
     class PaymentMethod(models.TextChoices):
-        CASH = 'cash', 'Cash'
-        GIFT_CARD = 'gift_card', 'Gift Card'
-        PAYMENT_CARD = 'payment_card', 'Payment Card'
+        CASH = 'Cash', 'Cash'
+        GIFT_CARD = 'GiftCard', 'Gift Card'
+        PAYMENT_CARD = 'PaymentCard', 'Payment Card'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 

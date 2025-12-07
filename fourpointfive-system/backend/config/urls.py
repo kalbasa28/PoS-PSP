@@ -23,6 +23,7 @@ urlpatterns = [
     path('businesses/', include('apps.businesses.urls')),
     path('discounts/', include('apps.discounts.urls')),
     path('employees/', include('apps.employees.urls')),
+    path('orders/', include('apps.orders.urls')),
     path('reservations/', include('apps.reservations.urls')),
     path('taxes/', include('apps.taxes.urls')),
 ]
