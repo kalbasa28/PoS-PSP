@@ -13,16 +13,16 @@ class Customer(models.Model):
 
 class Reservation(models.Model):
     class ReservationStatus(models.TextChoices):
-        PENDING = 'pending', 'Pending'
-        CONFIRMED = 'confirmed', 'Confirmed'
-        CANCELLED = 'cancelled', 'Cancelled'
-        COMPLETED = 'completed', 'Completed'
-        NO_SHOW = 'no_show', 'No Show'
+        PENDING = 'Pending', 'Pending'
+        CONFIRMED = 'Confirmed', 'Confirmed'
+        CANCELLED = 'Cancelled', 'Cancelled'
+        COMPLETED = 'Completed', 'Completed'
+        NO_SHOW = 'NoShow', 'No Show'
 
     class VerificationStatus(models.TextChoices):
-        VERIFIED = 'verified', 'Verified'
-        VERIFICATION_PENDING = 'verification_pending', 'Verification Pending'
-        UNVERIFIED = 'unverified', 'Unverified'
+        VERIFIED = 'Verified', 'Verified'
+        VERIFICATION_PENDING = 'VerificationPending', 'Verification Pending'
+        UNVERIFIED = 'Unverified', 'Unverified'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     business_id = models.UUIDField(default=uuid.uuid4)
