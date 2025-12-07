@@ -1,11 +1,12 @@
 from rest_framework import serializers
-from apps.orders.serializers import OrderSerializer
 from .models import Receipt, Payment
+
 
 class PaymentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Payment
         fields = [
+            'id',
             'order',
             'payment_intent_id',
             'charge_id',
@@ -18,6 +19,7 @@ class PaymentSerializer(serializers.ModelSerializer):
             'currency',
         ]
 
+
 class ReceiptSerializer(serializers.ModelSerializer):
     tips = serializers.ListField(
         child=serializers.FloatField(),
@@ -26,13 +28,13 @@ class ReceiptSerializer(serializers.ModelSerializer):
         default=[]
     )
 
-    orders = OrderSerializer(many=True, read_only=True)
-    #payments = PaymentSerializer(many=True, read_only=True)
+    orders = serializers.SerializerMethodField()
     payments = serializers.SerializerMethodField()
 
     class Meta:
         model = Receipt
         fields = [
+            'id',
             'business',
             'tips',
             'orders',
@@ -41,11 +43,14 @@ class ReceiptSerializer(serializers.ModelSerializer):
             'issued_at',
         ]
 
+    def get_orders(self, receipt):
+        from apps.orders.serializers import OrderSerializer
+        return OrderSerializer(receipt.orders.all(), many=True).data
+
     def get_payments(self, receipt):
         payments = Payment.objects.filter(order__in=receipt.orders.all())
         return PaymentSerializer(payments, many=True).data
 
-    # To enforce YAML: minItems: 1
     def validate(self, attrs):
         receipt = self.instance
         if receipt is None:
