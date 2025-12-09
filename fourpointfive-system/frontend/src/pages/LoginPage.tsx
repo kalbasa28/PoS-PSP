@@ -26,7 +26,7 @@ const LoginPage = () => {
 
     try {
       await login(username, password);
-      navigate('/orders');
+      navigate('/');
     } catch (err: unknown) {
       setError('Invalid username or password');
     } finally {
