@@ -1,8 +1,36 @@
-import axios, { AxiosInstance } from 'axios';
+import axios from 'axios';
 
-export const axiosInstance = (): AxiosInstance => {
-  return axios.create({
-    baseURL: 'http://localhost:8000', // Django dev server
-    withCredentials: false, // change this later
-  });
-};
+const instance = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+instance.interceptors.request.use((config) => {
+  const token = localStorage.getItem('auth_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+instance.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      const isLoginEndpoint = error.config?.url?.includes('/auth/login');
+      
+      if (!isLoginEndpoint) {
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('current_employee');
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+export const axiosInstance = instance;
+
+export default axiosInstance;
