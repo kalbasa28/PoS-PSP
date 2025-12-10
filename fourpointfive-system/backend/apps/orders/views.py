@@ -1,6 +1,8 @@
 from decimal import Decimal
 from datetime import datetime
 from django.db import transaction
+from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
@@ -22,7 +24,12 @@ from .serializers import (
     RefundRequestSerializer
 )
 from apps.payments.serializers import ReceiptSerializer
+from dotenv import load_dotenv
+import stripe
+import os
 
+load_dotenv()
+stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
 
 @api_view(['POST', 'GET'])
 @require_auth
@@ -510,6 +517,33 @@ def create_payment(request, order_id):
             status=status.HTTP_400_BAD_REQUEST
         )
     
+    if data['paymentMethod'] == 'card':
+        try:
+            session = stripe.checkout.Session.create(
+                mode='payment',
+                line_items=[
+                    {
+                        'price_data':{
+                            'currency': data['currency'],
+                            'product_data': {'name': f'Order #{order.id}'},
+                            'unit_amount': int(data['amount'] * 100)
+                        },
+                        'quantity': 1,
+                    }
+                ],
+                success_url=request.build_absolute_uri(reverse('checkout_success')) + '?session_id={CHECKOUT_SESSION_ID}',
+                cancel_url=request.build_absolute_uri(reverse('checkout_cancel')),
+                metadata={
+                    'order_id': order.id,
+                    'amount': data['amount'],
+                }
+            )
+        except Exception as e:
+            return Response(
+                {'detail': 'Failed to create Stripe checkout session: ' + str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+    
     with transaction.atomic():
         payment = Payment.objects.create(
             order=order,
@@ -607,6 +641,55 @@ def refund_payment(request, order_id):
         'refundID': payment.refund_id if payment_id else f"re_{order.id}_{timezone.now().timestamp()}"
     })
 
+@api_view(['POST'])
+def create_stripe_checkout_session(request, order_id):
+    employee = request.employee
+    
+    try:
+        order = Order.objects.get(id=order_id)
+    except Order.DoesNotExist:
+        return Response(
+            {'detail': 'Order not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    
+    if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        return Response(
+            {'detail': 'Cannot access order from another business'},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    if order.status != 'Unpaid':
+        return Response(
+            {'detail': 'Order is already closed'},
+            status=status.HTTP_409_CONFLICT
+        )
+    
+    try:
+        checkout_session = stripe.checkout.Session.create(
+            payment_method_types=['card'],
+            line_items=[{
+                'price_data': {
+                    'currency': 'eur',
+                    'product_data': {
+                        'name': f'Order {order.id}',
+                    },
+                    'unit_amount': int(order.total_due * 100),
+                },
+                'quantity': 1,
+            }],
+            mode='payment',
+            success_url=request.build_absolute_uri(f'/orders/{order.id}/payment-success'),
+            cancel_url=request.build_absolute_uri(f'/orders/{order.id}/payment-cancel'),
+        )
+        
+        return redirect(checkout_session.url, status=303)
+    
+    except Exception as e:
+        return Response(
+            {'detail': str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
 
 @api_view(['GET'])
 @require_auth
