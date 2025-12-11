@@ -23,7 +23,6 @@
  * OpenAPI spec version: 1.0.0
  */
 import { axiosInstance } from "./orval-mutator";
-import type { BodyType } from "./orval-mutator";
 /**
  * Order status:
 - Unpaid: Open, modifiable
@@ -1005,7 +1004,7 @@ export const getOrderReservationManagementSystemAPI = () => {
    * @summary Login and get JWT token
    */
   const login = (
-    loginRequest: BodyType<LoginRequest>,
+    loginRequest: LoginRequest,
     options?: SecondParameter<typeof axiosInstance<LoginResponse>>,
   ) => {
     return axiosInstance<LoginResponse>(
@@ -1045,7 +1044,7 @@ Creates new order with status Unpaid (open).
  * @summary Create new order
  */
   const createOrder = (
-    createOrderRequest: BodyType<CreateOrderRequest>,
+    createOrderRequest: CreateOrderRequest,
     options?: SecondParameter<typeof axiosInstance<Order>>,
   ) => {
     return axiosInstance<Order>(
@@ -1096,7 +1095,7 @@ Returns 409 if order is closed.
  */
   const updateOrder = (
     orderId: string,
-    updateOrderRequest: BodyType<UpdateOrderRequest>,
+    updateOrderRequest: UpdateOrderRequest,
     options?: SecondParameter<typeof axiosInstance<Order>>,
   ) => {
     return axiosInstance<Order>(
@@ -1136,7 +1135,7 @@ Inventory: quantityReserved increases when item added.
  */
   const addOrderItem = (
     orderId: string,
-    addOrderItemRequest: BodyType<AddOrderItemRequest>,
+    addOrderItemRequest: AddOrderItemRequest,
     options?: SecondParameter<typeof axiosInstance<OrderItem>>,
   ) => {
     return axiosInstance<OrderItem>(
@@ -1159,7 +1158,7 @@ Inventory: quantityReserved increases when item added.
   const updateOrderItem = (
     orderId: string,
     itemId: string,
-    updateOrderItemRequest: BodyType<UpdateOrderItemRequest>,
+    updateOrderItemRequest: UpdateOrderItemRequest,
     options?: SecondParameter<typeof axiosInstance<OrderItem>>,
   ) => {
     return axiosInstance<OrderItem>(
@@ -1203,7 +1202,7 @@ Inventory: quantityReserved decreases.
  */
   const createPayment = (
     orderId: string,
-    createPaymentRequest: BodyType<CreatePaymentRequest>,
+    createPaymentRequest: CreatePaymentRequest,
     options?: SecondParameter<typeof axiosInstance<Payment>>,
   ) => {
     return axiosInstance<Payment>(
@@ -1228,7 +1227,7 @@ Inventory: quantityReserved decreases.
  */
   const refundPayment = (
     orderId: string,
-    refundRequest: BodyType<RefundRequest>,
+    refundRequest: RefundRequest,
     options?: SecondParameter<typeof axiosInstance<RefundPayment200>>,
   ) => {
     return axiosInstance<RefundPayment200>(
@@ -1266,7 +1265,7 @@ Inventory: quantityReserved decreases.
  * @summary Create reservation
  */
   const createReservation = (
-    createReservationRequest: BodyType<CreateReservationRequest>,
+    createReservationRequest: CreateReservationRequest,
     options?: SecondParameter<typeof axiosInstance<Reservation>>,
   ) => {
     return axiosInstance<Reservation>(
@@ -1314,7 +1313,7 @@ SMS sent if sendSms=true and appointment time changed.
  */
   const updateReservation = (
     reservationId: string,
-    updateReservationRequest: BodyType<UpdateReservationRequest>,
+    updateReservationRequest: UpdateReservationRequest,
     options?: SecondParameter<typeof axiosInstance<Reservation>>,
   ) => {
     return axiosInstance<Reservation>(
@@ -1378,7 +1377,7 @@ Sets status to Cancelled. SMS notification sent.
  * @summary Create employee
  */
   const createEmployee = (
-    createEmployeeRequest: BodyType<CreateEmployeeRequest>,
+    createEmployeeRequest: CreateEmployeeRequest,
     options?: SecondParameter<typeof axiosInstance<Employee>>,
   ) => {
     return axiosInstance<Employee>(
@@ -1432,7 +1431,7 @@ Sets status to Cancelled. SMS notification sent.
  */
   const updateEmployee = (
     employeeId: string,
-    updateEmployeeRequest: BodyType<UpdateEmployeeRequest>,
+    updateEmployeeRequest: UpdateEmployeeRequest,
     options?: SecondParameter<typeof axiosInstance<Employee>>,
   ) => {
     return axiosInstance<Employee>(
@@ -1469,7 +1468,7 @@ Sets status to Cancelled. SMS notification sent.
  * @summary Create business
  */
   const createBusiness = (
-    createBusinessRequest: BodyType<CreateBusinessRequest>,
+    createBusinessRequest: CreateBusinessRequest,
     options?: SecondParameter<typeof axiosInstance<BusinessInfo>>,
   ) => {
     return axiosInstance<BusinessInfo>(
@@ -1522,7 +1521,7 @@ Sets status to Cancelled. SMS notification sent.
  */
   const updateBusiness = (
     businessId: string,
-    updateBusinessRequest: BodyType<UpdateBusinessRequest>,
+    updateBusinessRequest: UpdateBusinessRequest,
     options?: SecondParameter<typeof axiosInstance<BusinessInfo>>,
   ) => {
     return axiosInstance<BusinessInfo>(
@@ -1543,7 +1542,7 @@ Tax versions preserve historical records (effectiveFrom/To dates).
  * @summary Create tax
  */
   const createTax = (
-    createTaxRequest: BodyType<CreateTaxRequest>,
+    createTaxRequest: CreateTaxRequest,
     options?: SecondParameter<typeof axiosInstance<Tax>>,
   ) => {
     return axiosInstance<Tax>(
@@ -1594,7 +1593,7 @@ Historical records preserve old tax rates.
  */
   const updateTax = (
     taxId: string,
-    updateTaxRequest: BodyType<UpdateTaxRequest>,
+    updateTaxRequest: UpdateTaxRequest,
     options?: SecondParameter<typeof axiosInstance<Tax>>,
   ) => {
     return axiosInstance<Tax>(
@@ -1631,7 +1630,7 @@ Discounts can be order-level or item-level (specific products).
  * @summary Create discount
  */
   const createDiscount = (
-    createDiscountRequest: BodyType<CreateDiscountRequest>,
+    createDiscountRequest: CreateDiscountRequest,
     options?: SecondParameter<typeof axiosInstance<Discount>>,
   ) => {
     return axiosInstance<Discount>(
@@ -1680,7 +1679,7 @@ Discounts can be order-level or item-level (specific products).
  */
   const updateDiscount = (
     discountId: string,
-    updateDiscountRequest: BodyType<UpdateDiscountRequest>,
+    updateDiscountRequest: UpdateDiscountRequest,
     options?: SecondParameter<typeof axiosInstance<Discount>>,
   ) => {
     return axiosInstance<Discount>(
