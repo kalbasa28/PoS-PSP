@@ -22,7 +22,7 @@
 
  * OpenAPI spec version: 1.0.0
  */
-import { axiosInstance } from './axios-instance';
+import { axiosInstance } from "./orval-mutator";
 /**
  * Order status:
 - Unpaid: Open, modifiable
@@ -32,57 +32,55 @@ import { axiosInstance } from './axios-instance';
 - Refunded: Fully refunded
 
  */
-export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
-
+export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const OrderStatus = {
-  Unpaid: 'Unpaid',
-  AwaitingRefund: 'AwaitingRefund',
-  Paid: 'Paid',
-  Cancelled: 'Cancelled',
-  Refunded: 'Refunded',
+  Unpaid: "Unpaid",
+  AwaitingRefund: "AwaitingRefund",
+  Paid: "Paid",
+  Cancelled: "Cancelled",
+  Refunded: "Refunded",
 } as const;
 
 /**
  * Payment method from UML
  */
-export type PaymentMethod = typeof PaymentMethod[keyof typeof PaymentMethod];
-
+export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const PaymentMethod = {
-  Cash: 'Cash',
-  GiftCard: 'GiftCard',
-  PaymentCard: 'PaymentCard',
+  Cash: "Cash",
+  GiftCard: "GiftCard",
+  PaymentCard: "PaymentCard",
 } as const;
 
 /**
  * Reservation status from UML
  */
-export type ReservationStatus = typeof ReservationStatus[keyof typeof ReservationStatus];
-
+export type ReservationStatus =
+  (typeof ReservationStatus)[keyof typeof ReservationStatus];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ReservationStatus = {
-  Pending: 'Pending',
-  Confirmed: 'Confirmed',
-  Cancelled: 'Cancelled',
-  Completed: 'Completed',
-  NoShow: 'NoShow',
+  Pending: "Pending",
+  Confirmed: "Confirmed",
+  Cancelled: "Cancelled",
+  Completed: "Completed",
+  NoShow: "NoShow",
 } as const;
 
 /**
  * SMS verification status from UML
  */
-export type VerificationStatus = typeof VerificationStatus[keyof typeof VerificationStatus];
-
+export type VerificationStatus =
+  (typeof VerificationStatus)[keyof typeof VerificationStatus];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const VerificationStatus = {
-  Verified: 'Verified',
-  VerificationPending: 'VerificationPending',
-  Unverified: 'Unverified',
+  Verified: "Verified",
+  VerificationPending: "VerificationPending",
+  Unverified: "Unverified",
 } as const;
 
 /**
@@ -93,15 +91,14 @@ export const VerificationStatus = {
 - superadmin: Full access across all businesses
 
  */
-export type UserRole = typeof UserRole[keyof typeof UserRole];
-
+export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const UserRole = {
-  employee: 'employee',
-  manager: 'manager',
-  owner: 'owner',
-  superadmin: 'superadmin',
+  employee: "employee",
+  manager: "manager",
+  owner: "owner",
+  superadmin: "superadmin",
 } as const;
 
 export interface PaginationMeta {
@@ -269,13 +266,12 @@ export interface Customer {
 /**
  * Whether discount applies to whole order or specific items
  */
-export type DiscountScope = typeof DiscountScope[keyof typeof DiscountScope];
-
+export type DiscountScope = (typeof DiscountScope)[keyof typeof DiscountScope];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const DiscountScope = {
-  order: 'order',
-  item: 'item',
+  order: "order",
+  item: "item",
 } as const;
 
 export interface Discount {
@@ -534,13 +530,13 @@ export interface UpdateTaxRequest {
   jurisdiction?: string;
 }
 
-export type CreateDiscountRequestScope = typeof CreateDiscountRequestScope[keyof typeof CreateDiscountRequestScope];
-
+export type CreateDiscountRequestScope =
+  (typeof CreateDiscountRequestScope)[keyof typeof CreateDiscountRequestScope];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const CreateDiscountRequestScope = {
-  order: 'order',
-  item: 'item',
+  order: "order",
+  item: "item",
 } as const;
 
 export interface CreateDiscountRequest {
@@ -665,47 +661,47 @@ export type LimitParamParameter = number;
 export type OffsetParamParameter = number;
 
 export type ListOrdersParams = {
-/**
- * Number of items to return
- * @minimum 1
- * @maximum 100
- */
-limit?: LimitParamParameter;
-/**
- * Number of items to skip
- * @minimum 0
- */
-offset?: OffsetParamParameter;
-business_id?: string;
-status?: OrderStatus;
-location?: string;
-table?: number;
-from_date?: string;
-to_date?: string;
-min_total?: number;
-max_total?: number;
-sortBy?: ListOrdersSortBy;
-sortOrder?: ListOrdersSortOrder;
+  /**
+   * Number of items to return
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: LimitParamParameter;
+  /**
+   * Number of items to skip
+   * @minimum 0
+   */
+  offset?: OffsetParamParameter;
+  business_id?: string;
+  status?: OrderStatus;
+  location?: string;
+  table?: number;
+  from_date?: string;
+  to_date?: string;
+  min_total?: number;
+  max_total?: number;
+  sortBy?: ListOrdersSortBy;
+  sortOrder?: ListOrdersSortOrder;
 };
 
-export type ListOrdersSortBy = typeof ListOrdersSortBy[keyof typeof ListOrdersSortBy];
-
+export type ListOrdersSortBy =
+  (typeof ListOrdersSortBy)[keyof typeof ListOrdersSortBy];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListOrdersSortBy = {
-  createdAt: 'createdAt',
-  closedAt: 'closedAt',
-  totalDue: 'totalDue',
-  status: 'status',
+  createdAt: "createdAt",
+  closedAt: "closedAt",
+  totalDue: "totalDue",
+  status: "status",
 } as const;
 
-export type ListOrdersSortOrder = typeof ListOrdersSortOrder[keyof typeof ListOrdersSortOrder];
-
+export type ListOrdersSortOrder =
+  (typeof ListOrdersSortOrder)[keyof typeof ListOrdersSortOrder];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListOrdersSortOrder = {
-  asc: 'asc',
-  desc: 'desc',
+  asc: "asc",
+  desc: "desc",
 } as const;
 
 export type ListOrders200 = {
@@ -719,57 +715,57 @@ export type RefundPayment200 = {
 };
 
 export type ListReservationsParams = {
-/**
- * Number of items to return
- * @minimum 1
- * @maximum 100
- */
-limit?: LimitParamParameter;
-/**
- * Number of items to skip
- * @minimum 0
- */
-offset?: OffsetParamParameter;
-business_id?: string;
-employee_id?: string;
-status?: ReservationStatus;
-from_date?: string;
-to_date?: string;
-/**
- * Partial match on customer name
- */
-customerName?: string;
-customerPhone?: string;
-serviceId?: string;
-smsVerified?: VerificationStatus;
-/**
- * Field to sort by
- */
-sortBy?: ListReservationsSortBy;
-/**
- * Sort order
- */
-sortOrder?: ListReservationsSortOrder;
+  /**
+   * Number of items to return
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: LimitParamParameter;
+  /**
+   * Number of items to skip
+   * @minimum 0
+   */
+  offset?: OffsetParamParameter;
+  business_id?: string;
+  employee_id?: string;
+  status?: ReservationStatus;
+  from_date?: string;
+  to_date?: string;
+  /**
+   * Partial match on customer name
+   */
+  customerName?: string;
+  customerPhone?: string;
+  serviceId?: string;
+  smsVerified?: VerificationStatus;
+  /**
+   * Field to sort by
+   */
+  sortBy?: ListReservationsSortBy;
+  /**
+   * Sort order
+   */
+  sortOrder?: ListReservationsSortOrder;
 };
 
-export type ListReservationsSortBy = typeof ListReservationsSortBy[keyof typeof ListReservationsSortBy];
-
+export type ListReservationsSortBy =
+  (typeof ListReservationsSortBy)[keyof typeof ListReservationsSortBy];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListReservationsSortBy = {
-  bookedFor: 'bookedFor',
-  booketAt: 'booketAt',
-  service: 'service',
-  servicePrice: 'servicePrice',
+  bookedFor: "bookedFor",
+  booketAt: "booketAt",
+  service: "service",
+  servicePrice: "servicePrice",
 } as const;
 
-export type ListReservationsSortOrder = typeof ListReservationsSortOrder[keyof typeof ListReservationsSortOrder];
-
+export type ListReservationsSortOrder =
+  (typeof ListReservationsSortOrder)[keyof typeof ListReservationsSortOrder];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListReservationsSortOrder = {
-  asc: 'asc',
-  desc: 'desc',
+  asc: "asc",
+  desc: "desc",
 } as const;
 
 export type ListReservations200 = {
@@ -778,64 +774,64 @@ export type ListReservations200 = {
 };
 
 export type ListEmployeesParams = {
-/**
- * Number of items to return
- * @minimum 1
- * @maximum 100
- */
-limit?: LimitParamParameter;
-/**
- * Number of items to skip
- * @minimum 0
- */
-offset?: OffsetParamParameter;
-business_id?: string;
-role?: UserRole;
-/**
- * Filter by first name (partial match)
- */
-firstName?: string;
-/**
- * Filter by last name (partial match)
- */
-lastName?: string;
-/**
- * Filter employees hired on or after this date
- */
-employedFrom?: string;
-/**
- * Filter active employees (employedTo is null)
- */
-isActive?: boolean;
-/**
- * Field to sort by
- */
-sortBy?: ListEmployeesSortBy;
-/**
- * Sort order
- */
-sortOrder?: ListEmployeesSortOrder;
+  /**
+   * Number of items to return
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: LimitParamParameter;
+  /**
+   * Number of items to skip
+   * @minimum 0
+   */
+  offset?: OffsetParamParameter;
+  business_id?: string;
+  role?: UserRole;
+  /**
+   * Filter by first name (partial match)
+   */
+  firstName?: string;
+  /**
+   * Filter by last name (partial match)
+   */
+  lastName?: string;
+  /**
+   * Filter employees hired on or after this date
+   */
+  employedFrom?: string;
+  /**
+   * Filter active employees (employedTo is null)
+   */
+  isActive?: boolean;
+  /**
+   * Field to sort by
+   */
+  sortBy?: ListEmployeesSortBy;
+  /**
+   * Sort order
+   */
+  sortOrder?: ListEmployeesSortOrder;
 };
 
-export type ListEmployeesSortBy = typeof ListEmployeesSortBy[keyof typeof ListEmployeesSortBy];
-
+export type ListEmployeesSortBy =
+  (typeof ListEmployeesSortBy)[keyof typeof ListEmployeesSortBy];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListEmployeesSortBy = {
-  firstName: 'firstName',
-  lastName: 'lastName',
-  email: 'email',
-  employedFrom: 'employedFrom',
-  role: 'role',
+  firstName: "firstName",
+  lastName: "lastName",
+  email: "email",
+  employedFrom: "employedFrom",
+  role: "role",
 } as const;
 
-export type ListEmployeesSortOrder = typeof ListEmployeesSortOrder[keyof typeof ListEmployeesSortOrder];
-
+export type ListEmployeesSortOrder =
+  (typeof ListEmployeesSortOrder)[keyof typeof ListEmployeesSortOrder];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListEmployeesSortOrder = {
-  asc: 'asc',
-  desc: 'desc',
+  asc: "asc",
+  desc: "desc",
 } as const;
 
 export type ListEmployees200 = {
@@ -844,45 +840,45 @@ export type ListEmployees200 = {
 };
 
 export type ListBusinessesParams = {
-/**
- * Number of items to return
- * @minimum 1
- * @maximum 100
- */
-limit?: LimitParamParameter;
-/**
- * Number of items to skip
- * @minimum 0
- */
-offset?: OffsetParamParameter;
-/**
- * Filter by country
- */
-country?: string;
-/**
- * Partial match on business name
- */
-name?: string;
-sortBy?: ListBusinessesSortBy;
-sortOrder?: ListBusinessesSortOrder;
+  /**
+   * Number of items to return
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: LimitParamParameter;
+  /**
+   * Number of items to skip
+   * @minimum 0
+   */
+  offset?: OffsetParamParameter;
+  /**
+   * Filter by country
+   */
+  country?: string;
+  /**
+   * Partial match on business name
+   */
+  name?: string;
+  sortBy?: ListBusinessesSortBy;
+  sortOrder?: ListBusinessesSortOrder;
 };
 
-export type ListBusinessesSortBy = typeof ListBusinessesSortBy[keyof typeof ListBusinessesSortBy];
-
+export type ListBusinessesSortBy =
+  (typeof ListBusinessesSortBy)[keyof typeof ListBusinessesSortBy];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListBusinessesSortBy = {
-  name: 'name',
-  country: 'country',
+  name: "name",
+  country: "country",
 } as const;
 
-export type ListBusinessesSortOrder = typeof ListBusinessesSortOrder[keyof typeof ListBusinessesSortOrder];
-
+export type ListBusinessesSortOrder =
+  (typeof ListBusinessesSortOrder)[keyof typeof ListBusinessesSortOrder];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListBusinessesSortOrder = {
-  asc: 'asc',
-  desc: 'desc',
+  asc: "asc",
+  desc: "desc",
 } as const;
 
 export type ListBusinesses200 = {
@@ -891,44 +887,44 @@ export type ListBusinesses200 = {
 };
 
 export type ListTaxesParams = {
-/**
- * Number of items to return
- * @minimum 1
- * @maximum 100
- */
-limit?: LimitParamParameter;
-/**
- * Number of items to skip
- * @minimum 0
- */
-offset?: OffsetParamParameter;
-business_id: string;
-/**
- * Only return taxes effective at current date
- */
-active_only?: boolean;
-jurisdiction?: string;
-sortBy?: ListTaxesSortBy;
-sortOrder?: ListTaxesSortOrder;
+  /**
+   * Number of items to return
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: LimitParamParameter;
+  /**
+   * Number of items to skip
+   * @minimum 0
+   */
+  offset?: OffsetParamParameter;
+  business_id: string;
+  /**
+   * Only return taxes effective at current date
+   */
+  active_only?: boolean;
+  jurisdiction?: string;
+  sortBy?: ListTaxesSortBy;
+  sortOrder?: ListTaxesSortOrder;
 };
 
-export type ListTaxesSortBy = typeof ListTaxesSortBy[keyof typeof ListTaxesSortBy];
-
+export type ListTaxesSortBy =
+  (typeof ListTaxesSortBy)[keyof typeof ListTaxesSortBy];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListTaxesSortBy = {
-  name: 'name',
-  rate: 'rate',
-  effectiveFrom: 'effectiveFrom',
+  name: "name",
+  rate: "rate",
+  effectiveFrom: "effectiveFrom",
 } as const;
 
-export type ListTaxesSortOrder = typeof ListTaxesSortOrder[keyof typeof ListTaxesSortOrder];
-
+export type ListTaxesSortOrder =
+  (typeof ListTaxesSortOrder)[keyof typeof ListTaxesSortOrder];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListTaxesSortOrder = {
-  asc: 'asc',
-  desc: 'desc',
+  asc: "asc",
+  desc: "desc",
 } as const;
 
 export type ListTaxes200 = {
@@ -937,63 +933,63 @@ export type ListTaxes200 = {
 };
 
 export type ListDiscountsParams = {
-/**
- * Number of items to return
- * @minimum 1
- * @maximum 100
- */
-limit?: LimitParamParameter;
-/**
- * Number of items to skip
- * @minimum 0
- */
-offset?: OffsetParamParameter;
-business_id: string;
-/**
- * Only return non-expired discounts
- */
-active_only?: boolean;
-scope?: ListDiscountsScope;
-/**
- * @minimum 0
- * @maximum 100
- */
-min_percentage?: number;
-/**
- * @minimum 0
- * @maximum 100
- */
-max_percentage?: number;
-sortBy?: ListDiscountsSortBy;
-sortOrder?: ListDiscountsSortOrder;
+  /**
+   * Number of items to return
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: LimitParamParameter;
+  /**
+   * Number of items to skip
+   * @minimum 0
+   */
+  offset?: OffsetParamParameter;
+  business_id: string;
+  /**
+   * Only return non-expired discounts
+   */
+  active_only?: boolean;
+  scope?: ListDiscountsScope;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  min_percentage?: number;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  max_percentage?: number;
+  sortBy?: ListDiscountsSortBy;
+  sortOrder?: ListDiscountsSortOrder;
 };
 
-export type ListDiscountsScope = typeof ListDiscountsScope[keyof typeof ListDiscountsScope];
-
+export type ListDiscountsScope =
+  (typeof ListDiscountsScope)[keyof typeof ListDiscountsScope];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListDiscountsScope = {
-  order: 'order',
-  item: 'item',
+  order: "order",
+  item: "item",
 } as const;
 
-export type ListDiscountsSortBy = typeof ListDiscountsSortBy[keyof typeof ListDiscountsSortBy];
-
+export type ListDiscountsSortBy =
+  (typeof ListDiscountsSortBy)[keyof typeof ListDiscountsSortBy];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListDiscountsSortBy = {
-  name: 'name',
-  percentage: 'percentage',
-  expiration: 'expiration',
+  name: "name",
+  percentage: "percentage",
+  expiration: "expiration",
 } as const;
 
-export type ListDiscountsSortOrder = typeof ListDiscountsSortOrder[keyof typeof ListDiscountsSortOrder];
-
+export type ListDiscountsSortOrder =
+  (typeof ListDiscountsSortOrder)[keyof typeof ListDiscountsSortOrder];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ListDiscountsSortOrder = {
-  asc: 'asc',
-  desc: 'desc',
+  asc: "asc",
+  desc: "desc",
 } as const;
 
 export type ListDiscounts200 = {
@@ -1001,180 +997,200 @@ export type ListDiscounts200 = {
   items?: Discount[];
 };
 
+type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
 export const getOrderReservationManagementSystemAPI = () => {
-/**
- * @summary Login and get JWT token
- */
-const login = (
+  /**
+   * @summary Login and get JWT token
+   */
+  const login = (
     loginRequest: LoginRequest,
- ) => {
-      return axiosInstance<LoginResponse>(
-      {url: `/auth/login`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: loginRequest
-    },
-      );
-    }
-  
-/**
- * @summary Logout (invalidate token)
- */
-const logout = (
-    
- ) => {
-      return axiosInstance<void>(
-      {url: `/auth/logout`, method: 'POST'
-    },
-      );
-    }
-  
-/**
- * @summary Get current authenticated employee
- */
-const getCurrentEmployee = (
-    
- ) => {
-      return axiosInstance<Employee>(
-      {url: `/auth/me`, method: 'GET'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<LoginResponse>>,
+  ) => {
+    return axiosInstance<LoginResponse>(
+      {
+        url: `/auth/login`,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        data: loginRequest,
+      },
+      options,
+    );
+  };
+
+  /**
+   * @summary Logout (invalidate token)
+   */
+  const logout = (options?: SecondParameter<typeof axiosInstance<void>>) => {
+    return axiosInstance<void>(
+      { url: `/auth/logout`, method: "POST" },
+      options,
+    );
+  };
+
+  /**
+   * @summary Get current authenticated employee
+   */
+  const getCurrentEmployee = (
+    options?: SecondParameter<typeof axiosInstance<Employee>>,
+  ) => {
+    return axiosInstance<Employee>({ url: `/auth/me`, method: "GET" }, options);
+  };
+
+  /**
  * **Authorization:** employee, manager, owner
 Creates new order with status Unpaid (open).
 
  * @summary Create new order
  */
-const createOrder = (
+  const createOrder = (
     createOrderRequest: CreateOrderRequest,
- ) => {
-      return axiosInstance<Order>(
-      {url: `/orders`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createOrderRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Order>>,
+  ) => {
+    return axiosInstance<Order>(
+      {
+        url: `/orders`,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        data: createOrderRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** employee+ (filtered by business_id for non-superadmin)
 
  * @summary List orders
  */
-const listOrders = (
+  const listOrders = (
     params?: ListOrdersParams,
- ) => {
-      return axiosInstance<ListOrders200>(
-      {url: `/orders`, method: 'GET',
-        params
-    },
-      );
-    }
-  
-/**
- * @summary Get order by ID
- */
-const getOrder = (
+    options?: SecondParameter<typeof axiosInstance<ListOrders200>>,
+  ) => {
+    return axiosInstance<ListOrders200>(
+      { url: `/orders`, method: "GET", params },
+      options,
+    );
+  };
+
+  /**
+   * @summary Get order by ID
+   */
+  const getOrder = (
     orderId: string,
- ) => {
-      return axiosInstance<Order>(
-      {url: `/orders/${orderId}`, method: 'GET'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Order>>,
+  ) => {
+    return axiosInstance<Order>(
+      { url: `/orders/${orderId}`, method: "GET" },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** employee+
 **Can only update orders with status Unpaid.**
 Returns 409 if order is closed.
 
  * @summary Update order (table, tip, discount, service charge)
  */
-const updateOrder = (
+  const updateOrder = (
     orderId: string,
     updateOrderRequest: UpdateOrderRequest,
- ) => {
-      return axiosInstance<Order>(
-      {url: `/orders/${orderId}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updateOrderRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Order>>,
+  ) => {
+    return axiosInstance<Order>(
+      {
+        url: `/orders/${orderId}`,
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        data: updateOrderRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** employee+
 **Only works if status is Unpaid.**
 Sets status to Cancelled.
 
  * @summary Cancel order
  */
-const cancelOrder = (
+  const cancelOrder = (
     orderId: string,
- ) => {
-      return axiosInstance<Order>(
-      {url: `/orders/${orderId}`, method: 'DELETE'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Order>>,
+  ) => {
+    return axiosInstance<Order>(
+      { url: `/orders/${orderId}`, method: "DELETE" },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** employee+
 **Only works if status is Unpaid.**
 Inventory: quantityReserved increases when item added.
 
  * @summary Add item to order
  */
-const addOrderItem = (
+  const addOrderItem = (
     orderId: string,
     addOrderItemRequest: AddOrderItemRequest,
- ) => {
-      return axiosInstance<OrderItem>(
-      {url: `/orders/${orderId}/items`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: addOrderItemRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<OrderItem>>,
+  ) => {
+    return axiosInstance<OrderItem>(
+      {
+        url: `/orders/${orderId}/items`,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        data: addOrderItemRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** employee+
 **Only works if status is Unpaid.**
 
  * @summary Update order item
  */
-const updateOrderItem = (
+  const updateOrderItem = (
     orderId: string,
     itemId: string,
     updateOrderItemRequest: UpdateOrderItemRequest,
- ) => {
-      return axiosInstance<OrderItem>(
-      {url: `/orders/${orderId}/items/${itemId}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updateOrderItemRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<OrderItem>>,
+  ) => {
+    return axiosInstance<OrderItem>(
+      {
+        url: `/orders/${orderId}/items/${itemId}`,
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        data: updateOrderItemRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** employee+
 **Only works if status is Unpaid.**
 Inventory: quantityReserved decreases.
 
  * @summary Remove item from order
  */
-const removeOrderItem = (
+  const removeOrderItem = (
     orderId: string,
     itemId: string,
- ) => {
-      return axiosInstance<void>(
-      {url: `/orders/${orderId}/items/${itemId}`, method: 'DELETE'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<void>>,
+  ) => {
+    return axiosInstance<void>(
+      { url: `/orders/${orderId}/items/${itemId}`, method: "DELETE" },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** employee+
 **Order must be Unpaid.**
 - Supports partial payments (split checks)
@@ -1184,19 +1200,23 @@ const removeOrderItem = (
 
  * @summary Create payment (supports split checks)
  */
-const createPayment = (
+  const createPayment = (
     orderId: string,
     createPaymentRequest: CreatePaymentRequest,
- ) => {
-      return axiosInstance<Payment>(
-      {url: `/orders/${orderId}/payments`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createPaymentRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Payment>>,
+  ) => {
+    return axiosInstance<Payment>(
+      {
+        url: `/orders/${orderId}/payments`,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        data: createPaymentRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** manager+
 **Only works if status is Paid.**
 - Partial refunds supported
@@ -1205,152 +1225,173 @@ const createPayment = (
 
  * @summary Refund payment
  */
-const refundPayment = (
+  const refundPayment = (
     orderId: string,
     refundRequest: RefundRequest,
- ) => {
-      return axiosInstance<RefundPayment200>(
-      {url: `/orders/${orderId}/refund`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: refundRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<RefundPayment200>>,
+  ) => {
+    return axiosInstance<RefundPayment200>(
+      {
+        url: `/orders/${orderId}/refund`,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        data: refundRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * Returns receipt with all costs, taxes, discounts, service charges calculated.
 **Only available for closed orders (Paid, Refunded).**
 
  * @summary Get receipt
  */
-const getReceipt = (
+  const getReceipt = (
     orderId: string,
- ) => {
-      return axiosInstance<Receipt>(
-      {url: `/orders/${orderId}/receipt`, method: 'GET'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Receipt>>,
+  ) => {
+    return axiosInstance<Receipt>(
+      { url: `/orders/${orderId}/receipt`, method: "GET" },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** employee+
 - SMS sent automatically if sendSms=true
 - Employee must be available at appointment time
 
  * @summary Create reservation
  */
-const createReservation = (
+  const createReservation = (
     createReservationRequest: CreateReservationRequest,
- ) => {
-      return axiosInstance<Reservation>(
-      {url: `/reservations`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createReservationRequest
-    },
-      );
-    }
-  
-/**
- * @summary List reservations
- */
-const listReservations = (
+    options?: SecondParameter<typeof axiosInstance<Reservation>>,
+  ) => {
+    return axiosInstance<Reservation>(
+      {
+        url: `/reservations`,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        data: createReservationRequest,
+      },
+      options,
+    );
+  };
+
+  /**
+   * @summary List reservations
+   */
+  const listReservations = (
     params?: ListReservationsParams,
- ) => {
-      return axiosInstance<ListReservations200>(
-      {url: `/reservations`, method: 'GET',
-        params
-    },
-      );
-    }
-  
-/**
- * @summary Get reservation by ID
- */
-const getReservation = (
+    options?: SecondParameter<typeof axiosInstance<ListReservations200>>,
+  ) => {
+    return axiosInstance<ListReservations200>(
+      { url: `/reservations`, method: "GET", params },
+      options,
+    );
+  };
+
+  /**
+   * @summary Get reservation by ID
+   */
+  const getReservation = (
     reservationId: string,
- ) => {
-      return axiosInstance<Reservation>(
-      {url: `/reservations/${reservationId}`, method: 'GET'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Reservation>>,
+  ) => {
+    return axiosInstance<Reservation>(
+      { url: `/reservations/${reservationId}`, method: "GET" },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** employee+
 SMS sent if sendSms=true and appointment time changed.
 
  * @summary Update reservation
  */
-const updateReservation = (
+  const updateReservation = (
     reservationId: string,
     updateReservationRequest: UpdateReservationRequest,
- ) => {
-      return axiosInstance<Reservation>(
-      {url: `/reservations/${reservationId}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updateReservationRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Reservation>>,
+  ) => {
+    return axiosInstance<Reservation>(
+      {
+        url: `/reservations/${reservationId}`,
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        data: updateReservationRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** employee+
 Sets status to Cancelled. SMS notification sent.
 
  * @summary Cancel reservation
  */
-const cancelReservation = (
+  const cancelReservation = (
     reservationId: string,
- ) => {
-      return axiosInstance<Reservation>(
-      {url: `/reservations/${reservationId}`, method: 'DELETE'
-    },
-      );
-    }
-  
-/**
- * @summary Mark reservation as completed
- */
-const completeReservation = (
+    options?: SecondParameter<typeof axiosInstance<Reservation>>,
+  ) => {
+    return axiosInstance<Reservation>(
+      { url: `/reservations/${reservationId}`, method: "DELETE" },
+      options,
+    );
+  };
+
+  /**
+   * @summary Mark reservation as completed
+   */
+  const completeReservation = (
     reservationId: string,
- ) => {
-      return axiosInstance<Reservation>(
-      {url: `/reservations/${reservationId}/complete`, method: 'POST'
-    },
-      );
-    }
-  
-/**
- * @summary Mark as no-show
- */
-const markNoShow = (
+    options?: SecondParameter<typeof axiosInstance<Reservation>>,
+  ) => {
+    return axiosInstance<Reservation>(
+      { url: `/reservations/${reservationId}/complete`, method: "POST" },
+      options,
+    );
+  };
+
+  /**
+   * @summary Mark as no-show
+   */
+  const markNoShow = (
     reservationId: string,
- ) => {
-      return axiosInstance<Reservation>(
-      {url: `/reservations/${reservationId}/no-show`, method: 'POST'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Reservation>>,
+  ) => {
+    return axiosInstance<Reservation>(
+      { url: `/reservations/${reservationId}/no-show`, method: "POST" },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:**
 - owner: Can create employees for their business
 - superadmin: Can create for any business
 
  * @summary Create employee
  */
-const createEmployee = (
+  const createEmployee = (
     createEmployeeRequest: CreateEmployeeRequest,
- ) => {
-      return axiosInstance<Employee>(
-      {url: `/employees`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createEmployeeRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Employee>>,
+  ) => {
+    return axiosInstance<Employee>(
+      {
+        url: `/employees`,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        data: createEmployeeRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:**
 - employee/manager: See employees in their business
 - owner: See employees in their business
@@ -1358,331 +1399,694 @@ const createEmployee = (
 
  * @summary List employees
  */
-const listEmployees = (
+  const listEmployees = (
     params?: ListEmployeesParams,
- ) => {
-      return axiosInstance<ListEmployees200>(
-      {url: `/employees`, method: 'GET',
-        params
-    },
-      );
-    }
-  
-/**
- * @summary Get employee by ID
- */
-const getEmployee = (
+    options?: SecondParameter<typeof axiosInstance<ListEmployees200>>,
+  ) => {
+    return axiosInstance<ListEmployees200>(
+      { url: `/employees`, method: "GET", params },
+      options,
+    );
+  };
+
+  /**
+   * @summary Get employee by ID
+   */
+  const getEmployee = (
     employeeId: string,
- ) => {
-      return axiosInstance<Employee>(
-      {url: `/employees/${employeeId}`, method: 'GET'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Employee>>,
+  ) => {
+    return axiosInstance<Employee>(
+      { url: `/employees/${employeeId}`, method: "GET" },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:**
 - owner: Can edit employees in their business
 - superadmin: Can edit anyone
 
  * @summary Update employee
  */
-const updateEmployee = (
+  const updateEmployee = (
     employeeId: string,
     updateEmployeeRequest: UpdateEmployeeRequest,
- ) => {
-      return axiosInstance<Employee>(
-      {url: `/employees/${employeeId}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updateEmployeeRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Employee>>,
+  ) => {
+    return axiosInstance<Employee>(
+      {
+        url: `/employees/${employeeId}`,
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        data: updateEmployeeRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:**
 - owner: Can delete employees in their business
 - superadmin: Can delete anyone
 
  * @summary Delete employee
  */
-const deleteEmployee = (
+  const deleteEmployee = (
     employeeId: string,
- ) => {
-      return axiosInstance<void>(
-      {url: `/employees/${employeeId}`, method: 'DELETE'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<void>>,
+  ) => {
+    return axiosInstance<void>(
+      { url: `/employees/${employeeId}`, method: "DELETE" },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** superadmin only
 
  * @summary Create business
  */
-const createBusiness = (
+  const createBusiness = (
     createBusinessRequest: CreateBusinessRequest,
- ) => {
-      return axiosInstance<BusinessInfo>(
-      {url: `/businesses`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createBusinessRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<BusinessInfo>>,
+  ) => {
+    return axiosInstance<BusinessInfo>(
+      {
+        url: `/businesses`,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        data: createBusinessRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:**
 - employee/manager/owner: See their business only
 - superadmin: See all businesses
 
  * @summary List businesses
  */
-const listBusinesses = (
+  const listBusinesses = (
     params?: ListBusinessesParams,
- ) => {
-      return axiosInstance<ListBusinesses200>(
-      {url: `/businesses`, method: 'GET',
-        params
-    },
-      );
-    }
-  
-/**
- * @summary Get business by ID
- */
-const getBusiness = (
+    options?: SecondParameter<typeof axiosInstance<ListBusinesses200>>,
+  ) => {
+    return axiosInstance<ListBusinesses200>(
+      { url: `/businesses`, method: "GET", params },
+      options,
+    );
+  };
+
+  /**
+   * @summary Get business by ID
+   */
+  const getBusiness = (
     businessId: string,
- ) => {
-      return axiosInstance<BusinessInfo>(
-      {url: `/businesses/${businessId}`, method: 'GET'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<BusinessInfo>>,
+  ) => {
+    return axiosInstance<BusinessInfo>(
+      { url: `/businesses/${businessId}`, method: "GET" },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:**
 - owner: Can update their business
 - superadmin: Can update any business
 
  * @summary Update business
  */
-const updateBusiness = (
+  const updateBusiness = (
     businessId: string,
     updateBusinessRequest: UpdateBusinessRequest,
- ) => {
-      return axiosInstance<BusinessInfo>(
-      {url: `/businesses/${businessId}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updateBusinessRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<BusinessInfo>>,
+  ) => {
+    return axiosInstance<BusinessInfo>(
+      {
+        url: `/businesses/${businessId}`,
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        data: updateBusinessRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** manager+
 Tax versions preserve historical records (effectiveFrom/To dates).
 
  * @summary Create tax
  */
-const createTax = (
+  const createTax = (
     createTaxRequest: CreateTaxRequest,
- ) => {
-      return axiosInstance<Tax>(
-      {url: `/taxes`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createTaxRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Tax>>,
+  ) => {
+    return axiosInstance<Tax>(
+      {
+        url: `/taxes`,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        data: createTaxRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** employee+
 
  * @summary List taxes
  */
-const listTaxes = (
+  const listTaxes = (
     params: ListTaxesParams,
- ) => {
-      return axiosInstance<ListTaxes200>(
-      {url: `/taxes`, method: 'GET',
-        params
-    },
-      );
-    }
-  
-/**
- * @summary Get tax by ID
- */
-const getTax = (
+    options?: SecondParameter<typeof axiosInstance<ListTaxes200>>,
+  ) => {
+    return axiosInstance<ListTaxes200>(
+      { url: `/taxes`, method: "GET", params },
+      options,
+    );
+  };
+
+  /**
+   * @summary Get tax by ID
+   */
+  const getTax = (
     taxId: string,
- ) => {
-      return axiosInstance<Tax>(
-      {url: `/taxes/${taxId}`, method: 'GET'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Tax>>,
+  ) => {
+    return axiosInstance<Tax>(
+      { url: `/taxes/${taxId}`, method: "GET" },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** manager+
 **IMPORTANT:** Changing rate creates new tax version (new effectiveFrom).
 Historical records preserve old tax rates.
 
  * @summary Update tax
  */
-const updateTax = (
+  const updateTax = (
     taxId: string,
     updateTaxRequest: UpdateTaxRequest,
- ) => {
-      return axiosInstance<Tax>(
-      {url: `/taxes/${taxId}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updateTaxRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Tax>>,
+  ) => {
+    return axiosInstance<Tax>(
+      {
+        url: `/taxes/${taxId}`,
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        data: updateTaxRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** manager+
 Sets effectiveTo to current date (soft delete for historical preservation).
 
  * @summary Delete tax
  */
-const deleteTax = (
+  const deleteTax = (
     taxId: string,
- ) => {
-      return axiosInstance<void>(
-      {url: `/taxes/${taxId}`, method: 'DELETE'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<void>>,
+  ) => {
+    return axiosInstance<void>(
+      { url: `/taxes/${taxId}`, method: "DELETE" },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** manager+
 Discounts can be order-level or item-level (specific products).
 
  * @summary Create discount
  */
-const createDiscount = (
+  const createDiscount = (
     createDiscountRequest: CreateDiscountRequest,
- ) => {
-      return axiosInstance<Discount>(
-      {url: `/discounts`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createDiscountRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Discount>>,
+  ) => {
+    return axiosInstance<Discount>(
+      {
+        url: `/discounts`,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        data: createDiscountRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** employee+
 
  * @summary List discounts
  */
-const listDiscounts = (
+  const listDiscounts = (
     params: ListDiscountsParams,
- ) => {
-      return axiosInstance<ListDiscounts200>(
-      {url: `/discounts`, method: 'GET',
-        params
-    },
-      );
-    }
-  
-/**
- * @summary Get discount by ID
- */
-const getDiscount = (
+    options?: SecondParameter<typeof axiosInstance<ListDiscounts200>>,
+  ) => {
+    return axiosInstance<ListDiscounts200>(
+      { url: `/discounts`, method: "GET", params },
+      options,
+    );
+  };
+
+  /**
+   * @summary Get discount by ID
+   */
+  const getDiscount = (
     discountId: string,
- ) => {
-      return axiosInstance<Discount>(
-      {url: `/discounts/${discountId}`, method: 'GET'
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Discount>>,
+  ) => {
+    return axiosInstance<Discount>(
+      { url: `/discounts/${discountId}`, method: "GET" },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** manager+
 
  * @summary Update discount
  */
-const updateDiscount = (
+  const updateDiscount = (
     discountId: string,
     updateDiscountRequest: UpdateDiscountRequest,
- ) => {
-      return axiosInstance<Discount>(
-      {url: `/discounts/${discountId}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updateDiscountRequest
-    },
-      );
-    }
-  
-/**
+    options?: SecondParameter<typeof axiosInstance<Discount>>,
+  ) => {
+    return axiosInstance<Discount>(
+      {
+        url: `/discounts/${discountId}`,
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        data: updateDiscountRequest,
+      },
+      options,
+    );
+  };
+
+  /**
  * **Authorization:** manager+
 
  * @summary Delete discount
  */
-const deleteDiscount = (
+  const deleteDiscount = (
     discountId: string,
- ) => {
-      return axiosInstance<void>(
-      {url: `/discounts/${discountId}`, method: 'DELETE'
-    },
-      );
-    }
-  
-/**
- * @summary Validate discount code
- */
-const validateDiscount = (
+    options?: SecondParameter<typeof axiosInstance<void>>,
+  ) => {
+    return axiosInstance<void>(
+      { url: `/discounts/${discountId}`, method: "DELETE" },
+      options,
+    );
+  };
+
+  /**
+   * @summary Validate discount code
+   */
+  const validateDiscount = (
     discountCode: string,
- ) => {
-      return axiosInstance<Discount>(
-      {url: `/discounts/validate/${discountCode}`, method: 'GET'
-    },
-      );
-    }
-  
-return {login,logout,getCurrentEmployee,createOrder,listOrders,getOrder,updateOrder,cancelOrder,addOrderItem,updateOrderItem,removeOrderItem,createPayment,refundPayment,getReceipt,createReservation,listReservations,getReservation,updateReservation,cancelReservation,completeReservation,markNoShow,createEmployee,listEmployees,getEmployee,updateEmployee,deleteEmployee,createBusiness,listBusinesses,getBusiness,updateBusiness,createTax,listTaxes,getTax,updateTax,deleteTax,createDiscount,listDiscounts,getDiscount,updateDiscount,deleteDiscount,validateDiscount}};
-export type LoginResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['login']>>>
-export type LogoutResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['logout']>>>
-export type GetCurrentEmployeeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['getCurrentEmployee']>>>
-export type CreateOrderResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['createOrder']>>>
-export type ListOrdersResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['listOrders']>>>
-export type GetOrderResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['getOrder']>>>
-export type UpdateOrderResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['updateOrder']>>>
-export type CancelOrderResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['cancelOrder']>>>
-export type AddOrderItemResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['addOrderItem']>>>
-export type UpdateOrderItemResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['updateOrderItem']>>>
-export type RemoveOrderItemResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['removeOrderItem']>>>
-export type CreatePaymentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['createPayment']>>>
-export type RefundPaymentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['refundPayment']>>>
-export type GetReceiptResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['getReceipt']>>>
-export type CreateReservationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['createReservation']>>>
-export type ListReservationsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['listReservations']>>>
-export type GetReservationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['getReservation']>>>
-export type UpdateReservationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['updateReservation']>>>
-export type CancelReservationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['cancelReservation']>>>
-export type CompleteReservationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['completeReservation']>>>
-export type MarkNoShowResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['markNoShow']>>>
-export type CreateEmployeeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['createEmployee']>>>
-export type ListEmployeesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['listEmployees']>>>
-export type GetEmployeeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['getEmployee']>>>
-export type UpdateEmployeeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['updateEmployee']>>>
-export type DeleteEmployeeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['deleteEmployee']>>>
-export type CreateBusinessResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['createBusiness']>>>
-export type ListBusinessesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['listBusinesses']>>>
-export type GetBusinessResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['getBusiness']>>>
-export type UpdateBusinessResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['updateBusiness']>>>
-export type CreateTaxResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['createTax']>>>
-export type ListTaxesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['listTaxes']>>>
-export type GetTaxResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['getTax']>>>
-export type UpdateTaxResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['updateTax']>>>
-export type DeleteTaxResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['deleteTax']>>>
-export type CreateDiscountResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['createDiscount']>>>
-export type ListDiscountsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['listDiscounts']>>>
-export type GetDiscountResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['getDiscount']>>>
-export type UpdateDiscountResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['updateDiscount']>>>
-export type DeleteDiscountResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['deleteDiscount']>>>
-export type ValidateDiscountResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrderReservationManagementSystemAPI>['validateDiscount']>>>
+    options?: SecondParameter<typeof axiosInstance<Discount>>,
+  ) => {
+    return axiosInstance<Discount>(
+      { url: `/discounts/validate/${discountCode}`, method: "GET" },
+      options,
+    );
+  };
+
+  return {
+    login,
+    logout,
+    getCurrentEmployee,
+    createOrder,
+    listOrders,
+    getOrder,
+    updateOrder,
+    cancelOrder,
+    addOrderItem,
+    updateOrderItem,
+    removeOrderItem,
+    createPayment,
+    refundPayment,
+    getReceipt,
+    createReservation,
+    listReservations,
+    getReservation,
+    updateReservation,
+    cancelReservation,
+    completeReservation,
+    markNoShow,
+    createEmployee,
+    listEmployees,
+    getEmployee,
+    updateEmployee,
+    deleteEmployee,
+    createBusiness,
+    listBusinesses,
+    getBusiness,
+    updateBusiness,
+    createTax,
+    listTaxes,
+    getTax,
+    updateTax,
+    deleteTax,
+    createDiscount,
+    listDiscounts,
+    getDiscount,
+    updateDiscount,
+    deleteDiscount,
+    validateDiscount,
+  };
+};
+export type LoginResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["login"]
+    >
+  >
+>;
+export type LogoutResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["logout"]
+    >
+  >
+>;
+export type GetCurrentEmployeeResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["getCurrentEmployee"]
+    >
+  >
+>;
+export type CreateOrderResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["createOrder"]
+    >
+  >
+>;
+export type ListOrdersResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["listOrders"]
+    >
+  >
+>;
+export type GetOrderResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["getOrder"]
+    >
+  >
+>;
+export type UpdateOrderResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["updateOrder"]
+    >
+  >
+>;
+export type CancelOrderResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["cancelOrder"]
+    >
+  >
+>;
+export type AddOrderItemResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["addOrderItem"]
+    >
+  >
+>;
+export type UpdateOrderItemResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["updateOrderItem"]
+    >
+  >
+>;
+export type RemoveOrderItemResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["removeOrderItem"]
+    >
+  >
+>;
+export type CreatePaymentResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["createPayment"]
+    >
+  >
+>;
+export type RefundPaymentResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["refundPayment"]
+    >
+  >
+>;
+export type GetReceiptResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["getReceipt"]
+    >
+  >
+>;
+export type CreateReservationResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["createReservation"]
+    >
+  >
+>;
+export type ListReservationsResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["listReservations"]
+    >
+  >
+>;
+export type GetReservationResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["getReservation"]
+    >
+  >
+>;
+export type UpdateReservationResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["updateReservation"]
+    >
+  >
+>;
+export type CancelReservationResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["cancelReservation"]
+    >
+  >
+>;
+export type CompleteReservationResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["completeReservation"]
+    >
+  >
+>;
+export type MarkNoShowResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["markNoShow"]
+    >
+  >
+>;
+export type CreateEmployeeResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["createEmployee"]
+    >
+  >
+>;
+export type ListEmployeesResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["listEmployees"]
+    >
+  >
+>;
+export type GetEmployeeResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["getEmployee"]
+    >
+  >
+>;
+export type UpdateEmployeeResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["updateEmployee"]
+    >
+  >
+>;
+export type DeleteEmployeeResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["deleteEmployee"]
+    >
+  >
+>;
+export type CreateBusinessResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["createBusiness"]
+    >
+  >
+>;
+export type ListBusinessesResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["listBusinesses"]
+    >
+  >
+>;
+export type GetBusinessResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["getBusiness"]
+    >
+  >
+>;
+export type UpdateBusinessResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["updateBusiness"]
+    >
+  >
+>;
+export type CreateTaxResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["createTax"]
+    >
+  >
+>;
+export type ListTaxesResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["listTaxes"]
+    >
+  >
+>;
+export type GetTaxResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["getTax"]
+    >
+  >
+>;
+export type UpdateTaxResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["updateTax"]
+    >
+  >
+>;
+export type DeleteTaxResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["deleteTax"]
+    >
+  >
+>;
+export type CreateDiscountResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["createDiscount"]
+    >
+  >
+>;
+export type ListDiscountsResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["listDiscounts"]
+    >
+  >
+>;
+export type GetDiscountResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<typeof getOrderReservationManagementSystemAPI>["getDiscount"]
+    >
+  >
+>;
+export type UpdateDiscountResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["updateDiscount"]
+    >
+  >
+>;
+export type DeleteDiscountResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["deleteDiscount"]
+    >
+  >
+>;
+export type ValidateDiscountResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["validateDiscount"]
+    >
+  >
+>;

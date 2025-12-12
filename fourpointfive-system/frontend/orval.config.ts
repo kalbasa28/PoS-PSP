@@ -8,7 +8,7 @@ module.exports = {
       prettier: true,
       override: {
         mutator: {
-          path: "./src/api/axios-instance.ts",
+          path: "./src/api/orval-mutator.ts",
           name: "axiosInstance",
         },
       },

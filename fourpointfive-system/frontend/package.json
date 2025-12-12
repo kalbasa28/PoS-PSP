@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "generate:api": "orval --config .orval.config.js"
+    "generate:api": "orval --config orval.config.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -33,6 +33,7 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "orval": "^8.0.0-rc.2",
+    "prettier": "^3.7.4",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.3",
     "vite": "^7.2.2"
