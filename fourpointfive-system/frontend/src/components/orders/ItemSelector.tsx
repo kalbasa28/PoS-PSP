@@ -39,7 +39,6 @@ export default function ItemSelector({ value, onChange }: ItemSelectorProps) {
     api.listAvailableItems({ limit: PAGE_SIZE, offset: page * PAGE_SIZE, name: inputValue })
       .then((res) => {
         const items: AvailableItem[] = res.data.items ?? [];
-        // Map API AvailableItem to ItemOption
         const mapped = items.map((item) => ({
           id: item.id,
           product_name: item.productName,
@@ -51,7 +50,6 @@ export default function ItemSelector({ value, onChange }: ItemSelectorProps) {
         setHasMore(mapped.length === PAGE_SIZE);
       })
       .finally(() => setLoading(false));
-    // eslint-disable-next-line
   }, [page, inputValue]);
 
   const handleScroll = (event: React.SyntheticEvent) => {
@@ -88,7 +86,6 @@ export default function ItemSelector({ value, onChange }: ItemSelectorProps) {
         }} />
       )}
       renderOption={(props, option) => {
-        // Extract key from props and pass it directly
         const { key, ...rest } = props;
         return (
           <li key={key} {...rest} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
@@ -98,7 +95,7 @@ export default function ItemSelector({ value, onChange }: ItemSelectorProps) {
         );
       }}
       ListboxProps={{ onScroll: handleScroll, ref: listRef }}
-      filterOptions={(x) => x} // disable client filtering
+      filterOptions={(x) => x}
     />
   );
 }

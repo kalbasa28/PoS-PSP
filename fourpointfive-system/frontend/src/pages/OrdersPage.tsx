@@ -43,7 +43,6 @@ const OrdersPage = () => {
   const handleOrderUpdated = async () => {
     await loadOrders();
     if (selectedOrder) {
-      // Refresh the selected order
       try {
         const response = await api.getOrder(selectedOrder.id);
         setSelectedOrder(response.data);
@@ -60,7 +59,7 @@ const OrdersPage = () => {
         gridTemplateColumns: '320px 1fr',
         gap: '24px',
         padding: '24px',
-        minHeight: 'calc(100vh - 64px)', // Subtract AppBar height
+        minHeight: 'calc(100vh - 64px)',
         bgcolor: '#f0f0f0',
       }}
     >

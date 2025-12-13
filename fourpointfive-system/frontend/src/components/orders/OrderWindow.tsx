@@ -19,8 +19,8 @@ interface LocalOrderItem {
   productName: string;
   quantity: number;
   unitPrice: number;
-  discount: number; // percentage 0-100
-  quantity_usable?: number; // optional property for available quantity
+  discount: number;
+  quantity_usable?: number;
 }
 const OrderWindow = ({
   selectedOrder,
@@ -39,7 +39,6 @@ const OrderWindow = ({
 
   useEffect(() => {
     if (selectedOrder) {
-      // Load existing order data
       const orderItems = selectedOrder.orderItems || [];
       setItems(
         orderItems.map((item) => ({
@@ -47,13 +46,12 @@ const OrderWindow = ({
           productName: item.productName,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
-          discount: 0, // TODO: calculate from item.discount if present
+          discount: 0,
         }))
       );
       setTableNumber(selectedOrder.table || null);
-      setOrderDiscount(0); // TODO: calculate from selectedOrder.discount
+      setOrderDiscount(0);
     } else {
-      // Reset for new order
       setItems([]);
       setTableNumber(null);
       setOrderDiscount(0);
@@ -83,13 +81,9 @@ const OrderWindow = ({
     setEditingItemIndex(index);
   };
 
-  // Helper to get available quantity for editing
   function getAvailableForEdit(index: number) {
     const item = items[index];
     if (!item) return undefined;
-    // Find the original available (from selectedItem or from itemsTable, if you have inventory info)
-    // For now, try to find the max quantity from all items with the same productName
-    // (Assume all items with same productName have same max available)
     let maxAvailable = undefined;
     for (const it of items) {
       if (it.productName === item.productName && it.quantity_usable !== undefined) {
@@ -97,11 +91,10 @@ const OrderWindow = ({
         break;
       }
     }
-    // Subtract the sum of all other items with this productName
     const used = items.reduce((sum, it, idx) =>
       idx !== index && it.productName === item.productName ? sum + it.quantity : sum, 0);
     if (maxAvailable !== undefined) {
-      return maxAvailable - used + item.quantity; // allow keeping current value
+      return maxAvailable - used + item.quantity;
     }
     return undefined;
   }
@@ -114,12 +107,11 @@ const OrderWindow = ({
     newItems[editingItemIndex] = { ...item, ...updates };
     setItems(newItems);
 
-    // If editing an existing order's item, update on server
     if (selectedOrder && item.id) {
       try {
         await api.updateOrderItem(selectedOrder.id, item.id, {
           quantity: updates.quantity,
-          discountCode: undefined, // TODO: handle discount codes
+          discountCode: undefined,
         });
         setSnackbar({ open: true, message: 'Item updated successfully', severity: 'success' });
         onOrderUpdated();
@@ -135,7 +127,6 @@ const OrderWindow = ({
   const handleDeleteItem = async (index: number) => {
     const item = items[index];
     
-    // If deleting from an existing order, remove from server
     if (selectedOrder && item.id) {
       try {
         await api.removeOrderItem(selectedOrder.id, item.id);
@@ -166,7 +157,7 @@ const OrderWindow = ({
 
   const calculateTax = () => {
     const afterDiscount = calculateSubtotal() - calculateDiscount();
-    return afterDiscount * 0.15; // Assuming 15% tax, should be fetched from backend
+    return afterDiscount * 0.15;
   };
 
   const calculateTotal = () => {
@@ -175,10 +166,8 @@ const OrderWindow = ({
 
   const handleCreateOrder = async () => {
     if (selectedOrder) {
-      // Update existing order
       await handleUpdateExistingOrder();
     } else {
-      // Create new order
       await handleCreateNewOrder();
     }
   };
@@ -186,33 +175,25 @@ const OrderWindow = ({
   const handleCreateNewOrder = async () => {
     try {
       setLoading(true);
-      
-      // First, create the order
       const employee = JSON.parse(localStorage.getItem('current_employee') || '{}');
       const createResponse = await api.createOrder({
         business_id: employee.business_id,
         table: tableNumber || undefined,
       });
-
       const orderId = createResponse.data.id;
-
-      // Then add items to the order
       for (const item of items) {
         await api.addOrderItem(orderId, {
           productName: item.productName,
           unitPrice: item.unitPrice,
           quantity: item.quantity,
-          discountCode: undefined, // TODO: handle item discounts
+          discountCode: undefined,
         });
       }
-
-      // Update order with table if needed
       if (tableNumber) {
         await api.updateOrder(orderId, {
           table: tableNumber,
         });
       }
-
       setSnackbar({ open: true, message: 'Order created successfully', severity: 'success' });
       onOrderCreated();
       setItems([]);
@@ -232,7 +213,6 @@ const OrderWindow = ({
     try {
       setLoading(true);
 
-      // Add new items (ones without ID)
       const newItems = items.filter(item => !item.id);
       for (const item of newItems) {
         await api.addOrderItem(selectedOrder.id, {
@@ -242,7 +222,6 @@ const OrderWindow = ({
         });
       }
 
-      // Update table number if changed
       if (tableNumber !== selectedOrder.table) {
         await api.updateOrder(selectedOrder.id, {
           table: tableNumber || undefined,
@@ -490,7 +469,6 @@ const OrderWindow = ({
           onDeleteItem={handleDeleteItem}
         />
 
-        {/* Edit item dialog with available quantity */}
         <EditItemDialog
           open={editingItemIndex !== null}
           item={editingItemIndex !== null ? {
@@ -501,7 +479,6 @@ const OrderWindow = ({
           onSave={handleSaveItemEdit}
         />
 
-        {/* Controls under table */}
         <Box
           sx={{
             display: 'flex',
@@ -583,7 +560,6 @@ const OrderWindow = ({
           </Box>
         </Box>
 
-        {/* Summary */}
         <OrderSummary
           subtotal={calculateSubtotal()}
           discount={calculateDiscount()}
@@ -592,7 +568,6 @@ const OrderWindow = ({
         />
       </Box>
 
-      {/* Bottom actions */}
       <Box
         sx={{
           marginTop: 'auto',
