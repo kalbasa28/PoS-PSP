@@ -276,6 +276,8 @@ const OrderWindow = ({
         borderRadius: '6px',
         padding: '16px',
         minHeight: '740px',
+        maxHeight: '740px',
+        height: 'auto',
         display: 'flex',
         flexDirection: 'column',
       }}

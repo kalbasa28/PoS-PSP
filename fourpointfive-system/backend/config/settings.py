@@ -1,3 +1,5 @@
+# Ensure Django does not require trailing slashes on URLs
+APPEND_SLASH = False
 """
 Django settings for config project.
 

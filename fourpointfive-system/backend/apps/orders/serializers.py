@@ -9,51 +9,62 @@ from apps.inventory.models import ItemInventory, ItemVariation
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
-    applied_taxes = TaxSerializer(many=True, read_only=True)
+    appliedTaxes = TaxSerializer(many=True, read_only=True, source='applied_taxes')
+    productName = serializers.CharField(source='product_name')
+    unitPrice = serializers.DecimalField(source='unit_price', max_digits=10, decimal_places=2)
+    taxTotal = serializers.DecimalField(source='tax_total', max_digits=10, decimal_places=2)
+    lineTotal = serializers.DecimalField(source='line_total', max_digits=10, decimal_places=2)
+    itemVar = serializers.PrimaryKeyRelatedField(source='item_var', queryset=ItemVariation.objects.all(), allow_null=True, required=False)
 
     class Meta:
         model = OrderItem
         fields = [
             'id',
             'inventory',
-            'product_name',
-            'unit_price',
+            'productName',
+            'unitPrice',
             'quantity',
             'discount',
-            'applied_taxes',
-            'tax_total',
-            'line_total',
-            'item_var',
+            'appliedTaxes',
+            'taxTotal',
+            'lineTotal',
+            'itemVar',
             'version',
         ]
 
-
 class OrderSerializer(serializers.ModelSerializer):
-    order_items = OrderItemSerializer(many=True, read_only=True)
+    orderItems = OrderItemSerializer(source='order_items', many=True, read_only=True)
     payments = PaymentSerializer(many=True, read_only=True)
+    businessId = serializers.UUIDField(source='business_id')
+    serviceCharge = serializers.DecimalField(source='service_charge', max_digits=10, decimal_places=2)
+    serviceChargeConfig = serializers.PrimaryKeyRelatedField(source='service_charge_config', queryset=ServiceChargeConfig.objects.all(), allow_null=True, required=False)
+    totalDue = serializers.DecimalField(source='total_due', max_digits=10, decimal_places=2)
+    totalPaid = serializers.DecimalField(source='total_paid', max_digits=10, decimal_places=2)
+    createdAt = serializers.DateTimeField(source='created_at')
+    closedAt = serializers.DateTimeField(source='closed_at', allow_null=True, required=False)
+    orderClosed = serializers.BooleanField(source='order_closed')
 
     class Meta:
         model = Order
         fields = [
             'id',
-            'business_id',
+            'businessId',
             'status',
             'discount',
             'table',
             'location',
-            'order_items',
+            'orderItems',
             'payments',
             'tips',
-            'service_charge',
-            'service_charge_config',
+            'serviceCharge',
+            'serviceChargeConfig',
             'subtotal',
-            'total_due',
-            'total_paid',
-            'created_at',
-            'closed_at',
-            'order_closed',
+            'totalDue',
+            'totalPaid',
+            'createdAt',
+            'closedAt',
+            'orderClosed',
         ]
-
 
 class CreateOrderSerializer(serializers.Serializer):
     business_id = serializers.UUIDField()
