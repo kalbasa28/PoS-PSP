@@ -693,3 +693,45 @@ def _recalculate_order_totals(order):
     order.service_charge = service_charge_amount
     
     order.total_due = after_discount + service_charge_amount + order.tips
+
+@api_view(['GET'])
+@require_auth
+def list_available_items(request):
+    employee = request.employee
+    
+    queryset = ItemInventory.objects.filter(quantity_usable__gt=0)
+
+    business_id = request.query_params.get('business_id')
+    if business_id:
+        pass  # Add business filtering if needed
+
+    name = request.query_params.get('name')
+    if name:
+        queryset = queryset.filter(product_name__icontains=name)
+
+    limit = int(request.query_params.get('limit', 20))
+    offset = int(request.query_params.get('offset', 0))
+
+    total = queryset.count()
+    items = queryset[offset:offset + limit]
+
+    result_items = []
+    for inventory in items:
+        result_items.append({
+            'id': str(inventory.id),
+            'productName': inventory.product_name,
+            'unitPrice': float(inventory.unit_price),
+            'quantityUsable': inventory.quantity_usable,
+            'quantityReserved': inventory.quantity_reserved,
+            'unit': inventory.unit,
+        })
+
+    return Response({
+        'meta': {
+            'limit': limit,
+            'offset': offset,
+            'total': total,
+            'returned': len(result_items)
+        },
+        'items': result_items
+    })

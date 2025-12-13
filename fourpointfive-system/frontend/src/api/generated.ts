@@ -184,6 +184,18 @@ export interface ItemVariation {
   priceDelta: number;
 }
 
+export interface AvailableItem {
+  /** Inventory ID */
+  id: string;
+  productName: string;
+  unitPrice: number;
+  /** Available quantity for sale */
+  quantityUsable: number;
+  /** Quantity reserved in open orders */
+  quantityReserved?: number;
+  unit: string;
+}
+
 export interface Payment {
   id: string;
   orderId: string;
@@ -660,6 +672,33 @@ export type LimitParamParameter = number;
  */
 export type OffsetParamParameter = number;
 
+export type ListAvailableItemsParams = {
+  /**
+   * Number of items to return
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: LimitParamParameter;
+  /**
+   * Number of items to skip
+   * @minimum 0
+   */
+  offset?: OffsetParamParameter;
+  /**
+   * Filter by business ID
+   */
+  business_id?: string;
+  /**
+   * Filter by product name (partial match)
+   */
+  name?: string;
+};
+
+export type ListAvailableItems200 = {
+  meta?: PaginationMeta;
+  items?: AvailableItem[];
+};
+
 export type ListOrdersParams = {
   /**
    * Number of items to return
@@ -1035,6 +1074,23 @@ export const getOrderReservationManagementSystemAPI = () => {
     options?: SecondParameter<typeof axiosInstance<Employee>>,
   ) => {
     return axiosInstance<Employee>({ url: `/auth/me`, method: "GET" }, options);
+  };
+
+  /**
+ * **Authorization:** employee+
+Returns available items with inventory information for adding to orders.
+Items are fetched from ItemInventory with product details from OrderItem history.
+
+ * @summary List available items for selection
+ */
+  const listAvailableItems = (
+    params?: ListAvailableItemsParams,
+    options?: SecondParameter<typeof axiosInstance<ListAvailableItems200>>,
+  ) => {
+    return axiosInstance<ListAvailableItems200>(
+      { url: `/orders/items`, method: "GET", params },
+      options,
+    );
   };
 
   /**
@@ -1725,6 +1781,7 @@ Discounts can be order-level or item-level (specific products).
     login,
     logout,
     getCurrentEmployee,
+    listAvailableItems,
     createOrder,
     listOrders,
     getOrder,
@@ -1785,6 +1842,15 @@ export type GetCurrentEmployeeResult = NonNullable<
       ReturnType<
         typeof getOrderReservationManagementSystemAPI
       >["getCurrentEmployee"]
+    >
+  >
+>;
+export type ListAvailableItemsResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["listAvailableItems"]
     >
   >
 >;
