@@ -369,6 +369,33 @@ components:
           type: number
           format: double
 
+    AvailableItem:
+      type: object
+      required:
+        - id
+        - productName
+        - unitPrice
+        - quantityUsable
+        - unit
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Inventory ID
+        productName:
+          type: string
+        unitPrice:
+          type: number
+          format: double
+        quantityUsable:
+          type: integer
+          description: Available quantity for sale
+        quantityReserved:
+          type: integer
+          description: Quantity reserved in open orders
+        unit:
+          type: string
+
     # ==================== PAYMENT DOMAIN ====================
     Payment:
       type: object
@@ -1387,6 +1414,45 @@ paths:
           description: Not authenticated
 
   # ==================== ORDER ENDPOINTS ====================
+  /orders/items:
+    get:
+      tags:
+        - Orders
+      summary: List available items for selection
+      description: |
+        **Authorization:** employee+
+        Returns available items with inventory information for adding to orders.
+        Items are fetched from ItemInventory with product details from OrderItem history.
+      operationId: listAvailableItems
+      parameters:
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/OffsetParam'
+        - name: business_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Filter by business ID
+        - name: name
+          in: query
+          schema:
+            type: string
+          description: Filter by product name (partial match)
+      responses:
+        '200':
+          description: List of available items with pagination metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AvailableItem'
+
   /orders:
     post:
       tags:

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Box, Typography, TextField, Button, InputAdornment, CircularProgress, Snackbar, Alert } from '@mui/material';
-import SearchIcon from '@mui/icons-material/Search';
+import { Box, Typography, Button, CircularProgress, Snackbar, Alert } from '@mui/material';
+import ItemSelector from './ItemSelector';
 import { getOrderReservationManagementSystemAPI } from '../../api/generated';
 import type { Order, OrderItem as OrderItemType } from '../../api/generated';
 import ItemsTable from './ItemsTable';
@@ -27,7 +27,7 @@ const OrderWindow = ({
   onOrderUpdated,
   onClearSelection,
 }: OrderWindowProps) => {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedItem, setSelectedItem] = useState<any>(null);
   const [items, setItems] = useState<LocalOrderItem[]>([]);
   const [tableNumber, setTableNumber] = useState<number | null>(null);
   const [orderDiscount, setOrderDiscount] = useState<number>(0);
@@ -60,17 +60,15 @@ const OrderWindow = ({
   }, [selectedOrder]);
 
   const handleAddItem = () => {
-    if (!searchQuery.trim()) return;
-
+    if (!selectedItem) return;
     const newItem: LocalOrderItem = {
-      productName: searchQuery,
+      productName: selectedItem.product_name,
       quantity: 1,
-      unitPrice: 10.0, // Default price, should be fetched from inventory
+      unitPrice: selectedItem.unit_price,
       discount: 0,
     };
-
     setItems([...items, newItem]);
-    setSearchQuery('');
+    setSelectedItem(null);
   };
 
   const handleEditItem = (index: number) => {
@@ -284,7 +282,7 @@ const OrderWindow = ({
         Order window
       </Typography>
 
-      {/* Top controls: search + buttons */}
+      {/* Top controls: item selector + buttons */}
       <Box
         sx={{
           display: 'grid',
@@ -297,29 +295,7 @@ const OrderWindow = ({
           padding: '12px',
         }}
       >
-        <TextField
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Item name"
-          size="small"
-          sx={{
-            bgcolor: '#f0f0f0',
-            borderRadius: '18px',
-            '& .MuiOutlinedInput-root': {
-              borderRadius: '18px',
-              '& fieldset': {
-                borderColor: '#aaa',
-              },
-            },
-          }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon sx={{ color: '#666' }} />
-              </InputAdornment>
-            ),
-          }}
-        />
+        <ItemSelector value={selectedItem} onChange={setSelectedItem} />
         <Box sx={{ display: 'flex', gap: '12px' }}>
           <Button
             sx={{
@@ -366,18 +342,18 @@ const OrderWindow = ({
       >
         <Button
           onClick={handleAddItem}
-          disabled={!searchQuery.trim()}
+          disabled={!selectedItem}
           sx={{
             border: '1px solid #c4c4c4',
-            background: searchQuery.trim() ? '#9e9e9e' : '#cfcfcf',
-            color: searchQuery.trim() ? '#111' : '#777',
+            background: selectedItem ? '#9e9e9e' : '#cfcfcf',
+            color: selectedItem ? '#111' : '#777',
             padding: '10px 16px',
             fontSize: '14px',
             borderRadius: '6px',
             textTransform: 'none',
-            cursor: searchQuery.trim() ? 'pointer' : 'not-allowed',
+            cursor: selectedItem ? 'pointer' : 'not-allowed',
             '&:hover': {
-              background: searchQuery.trim() ? '#8e8e8e' : '#cfcfcf',
+              background: selectedItem ? '#8e8e8e' : '#cfcfcf',
             },
           }}
         >

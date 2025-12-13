@@ -3,7 +3,6 @@ export type {
   Order,
   OrderItem,
   Reservation,
-  Product,
   Discount,
   Tax,
   Payment,
