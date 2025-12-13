@@ -1,4 +1,26 @@
+function calculateOrderSubtotal(order: Order): string {
+  const items = order.orderItems || [];
+  const subtotal = items.reduce((sum, item) => {
+    if (typeof item.lineTotal === 'number') {
+      return sum + item.lineTotal;
+    }
+    return sum + (item.quantity || 0) * (item.unitPrice || 0);
+  }, 0);
+  return subtotal.toFixed(2);
+}
 import { useState, useEffect } from 'react';
+function calculateOrderTotal(order: Order): string {
+  const items = order.orderItems || [];
+  const subtotal = items.reduce((sum, item) => {
+    if (typeof item.lineTotal === 'number') {
+      return sum + item.lineTotal;
+    }
+    return sum + (item.quantity || 0) * (item.unitPrice || 0);
+  }, 0);
+  const tax = subtotal * 0.15;
+  const total = subtotal + tax;
+  return total.toFixed(2);
+}
 import {
   Dialog,
   DialogTitle,
@@ -152,15 +174,32 @@ const OrderHistoryDialog = ({ open, onClose }: OrderHistoryDialogProps) => {
                     </Typography>
                   )}
                   <Typography variant="body2" sx={{ mt: 1 }}>
-                    Items: {order.orderItems?.length || 0} | Total: €{order.totalDue?.toFixed(2) || '0.00'}
+                    Items: {
+                      order.orderItems?.reduce((sum, item) => sum + (item.quantity || 0), 0) || 0
+                    } | Total: €{calculateOrderTotal(order)}
                   </Typography>
                   {order.orderItems && order.orderItems.length > 0 && (
                     <Box sx={{ mt: 1, pl: 2 }}>
-                      {order.orderItems.map((item, idx) => (
-                        <Typography key={idx} variant="caption" display="block" color="text.secondary">
-                          • {item.productName} x{item.quantity} - €{item.lineTotal?.toFixed(2)}
-                        </Typography>
-                      ))}
+                      {order.orderItems.map((item, idx) => {
+                        let price = 0;
+                        if (typeof item.lineTotal === 'number' && !isNaN(item.lineTotal)) {
+                          price = item.lineTotal;
+                        } else {
+                          const unitPrice = Number(item.unitPrice);
+                          const quantity = Number(item.quantity);
+                          if (Number.isFinite(unitPrice) && Number.isFinite(quantity)) {
+                            price = unitPrice * quantity;
+                          }
+                        }
+                        return (
+                          <Typography key={idx} variant="caption" display="block" color="text.secondary">
+                            • {item.productName} {Number.isFinite(Number(item.unitPrice)) ? Number(item.unitPrice).toFixed(2) : '?'} x{item.quantity} - €{price.toFixed(2)}
+                          </Typography>
+                        );
+                      })}
+                      <Typography variant="caption" display="block" color="text.secondary" sx={{ fontWeight: 600, mt: 1 }}>
+                        Subtotal: €{calculateOrderSubtotal(order)}
+                      </Typography>
                     </Box>
                   )}
                 </Box>

@@ -102,7 +102,11 @@ const ItemsTable = ({ items, onEditItem, onDeleteItem }: ItemsTableProps) => {
                 {item.quantity}
               </td>
               <td style={{ padding: '10px 12px', color: '#222' }}>
-                {item.unitPrice.toFixed(2)}
+                {typeof item.unitPrice === 'number' && !isNaN(item.unitPrice)
+                  ? item.unitPrice.toFixed(2)
+                  : (typeof item.unitPrice === 'string' && !isNaN(Number(item.unitPrice)))
+                  ? Number(item.unitPrice).toFixed(2)
+                  : '0.00'}
               </td>
               <td style={{ padding: '10px 12px', color: '#222' }}>
                 {item.discount}

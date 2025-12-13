@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Box } from '@mui/material';
 import { getOrderReservationManagementSystemAPI } from '../api/generated';
 import type { Order, OrderItem as OrderItemType } from '../api/generated';
@@ -11,6 +11,8 @@ const OrdersPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const api = getOrderReservationManagementSystemAPI();
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  const orderWindowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadOrders();
@@ -52,6 +54,24 @@ const OrdersPage = () => {
     }
   };
 
+  // Click-away handler
+  useEffect(() => {
+    if (!selectedOrder) return;
+    function handleClick(e: MouseEvent) {
+      const sidebar = sidebarRef.current;
+      const orderWindow = orderWindowRef.current;
+      if (!sidebar || !orderWindow) return;
+      if (
+        !sidebar.contains(e.target as Node) &&
+        !orderWindow.contains(e.target as Node)
+      ) {
+        setSelectedOrder(null);
+      }
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [selectedOrder]);
+
   return (
     <Box
       sx={{
@@ -77,18 +97,22 @@ const OrdersPage = () => {
           {error}
         </Box>
       )}
-      <CurrentOrdersSidebar
-        orders={orders}
-        selectedOrder={selectedOrder}
-        onSelectOrder={handleSelectOrder}
-        loading={loading}
-      />
-      <OrderWindow
-        selectedOrder={selectedOrder}
-        onOrderCreated={handleOrderCreated}
-        onOrderUpdated={handleOrderUpdated}
-        onClearSelection={() => setSelectedOrder(null)}
-      />
+      <div ref={sidebarRef} style={{ height: '100%' }}>
+        <CurrentOrdersSidebar
+          orders={orders}
+          selectedOrder={selectedOrder}
+          onSelectOrder={handleSelectOrder}
+          loading={loading}
+        />
+      </div>
+      <div ref={orderWindowRef} style={{ height: '100%' }}>
+        <OrderWindow
+          selectedOrder={selectedOrder}
+          onOrderCreated={handleOrderCreated}
+          onOrderUpdated={handleOrderUpdated}
+          onClearSelection={() => setSelectedOrder(null)}
+        />
+      </div>
     </Box>
   );
 };

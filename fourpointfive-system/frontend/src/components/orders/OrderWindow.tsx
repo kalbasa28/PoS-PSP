@@ -291,7 +291,7 @@ const OrderWindow = ({
           color: '#222',
         }}
       >
-        Order window
+        {selectedOrder ? 'Modify Order' : 'Create Order'}
       </Typography>
 
       {/* Top controls: item selector + buttons */}
