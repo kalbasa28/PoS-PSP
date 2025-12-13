@@ -87,6 +87,16 @@ export default function ItemSelector({ value, onChange }: ItemSelectorProps) {
           ),
         }} />
       )}
+      renderOption={(props, option) => {
+        // Extract key from props and pass it directly
+        const { key, ...rest } = props;
+        return (
+          <li key={key} {...rest} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+            <span>{option.product_name}</span>
+            <span style={{ color: '#888', fontSize: 13, marginLeft: 16 }}>Available: {option.quantity_usable}</span>
+          </li>
+        );
+      }}
       ListboxProps={{ onScroll: handleScroll, ref: listRef }}
       filterOptions={(x) => x} // disable client filtering
     />

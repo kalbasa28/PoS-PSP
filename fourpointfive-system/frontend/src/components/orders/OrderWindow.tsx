@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Box, Typography, Button, CircularProgress, Snackbar, Alert } from '@mui/material';
+import { Box, Typography, Button, CircularProgress, Snackbar, Alert, TextField } from '@mui/material';
 import ItemSelector from './ItemSelector';
 import { getOrderReservationManagementSystemAPI } from '../../api/generated';
-import type { Order, OrderItem as OrderItemType } from '../../api/generated';
+import type { Order } from '../../api/generated';
 import ItemsTable from './ItemsTable';
 import OrderSummary from './OrderSummary';
 import EditItemDialog from './EditItemDialog';
@@ -20,6 +20,7 @@ interface LocalOrderItem {
   quantity: number;
   unitPrice: number;
   discount: number; // percentage 0-100
+  quantity_usable?: number; // optional property for available quantity
 }
 const OrderWindow = ({
   selectedOrder,
@@ -59,21 +60,51 @@ const OrderWindow = ({
     }
   }, [selectedOrder]);
 
+  const [amount, setAmount] = useState<string>('1');
+  const [discount, setDiscount] = useState<string>('0');
   const handleAddItem = () => {
     if (!selectedItem) return;
+    const qty = parseInt(amount, 10);
+    const disc = parseInt(discount, 10);
     const newItem: LocalOrderItem = {
       productName: selectedItem.product_name,
-      quantity: 1,
+      quantity: isNaN(qty) ? 1 : qty,
       unitPrice: selectedItem.unit_price,
-      discount: 0,
+      discount: isNaN(disc) ? 0 : disc,
+      quantity_usable: selectedItem.quantity_usable,
     };
     setItems([...items, newItem]);
     setSelectedItem(null);
+    setAmount('1');
+    setDiscount('0');
   };
 
   const handleEditItem = (index: number) => {
     setEditingItemIndex(index);
   };
+
+  // Helper to get available quantity for editing
+  function getAvailableForEdit(index: number) {
+    const item = items[index];
+    if (!item) return undefined;
+    // Find the original available (from selectedItem or from itemsTable, if you have inventory info)
+    // For now, try to find the max quantity from all items with the same productName
+    // (Assume all items with same productName have same max available)
+    let maxAvailable = undefined;
+    for (const it of items) {
+      if (it.productName === item.productName && it.quantity_usable !== undefined) {
+        maxAvailable = it.quantity_usable;
+        break;
+      }
+    }
+    // Subtract the sum of all other items with this productName
+    const used = items.reduce((sum, it, idx) =>
+      idx !== index && it.productName === item.productName ? sum + it.quantity : sum, 0);
+    if (maxAvailable !== undefined) {
+      return maxAvailable - used + item.quantity; // allow keeping current value
+    }
+    return undefined;
+  }
 
   const handleSaveItemEdit = async (updates: Partial<LocalOrderItem>) => {
     if (editingItemIndex === null) return;
@@ -283,85 +314,168 @@ const OrderWindow = ({
       </Typography>
 
       {/* Top controls: item selector + buttons */}
+
       <Box
         sx={{
-          display: 'grid',
-          gridTemplateColumns: '1fr auto',
-          gap: '16px',
-          alignItems: 'center',
           bgcolor: '#c7c7c7',
           border: '1px solid #aaa',
           borderRadius: '6px',
           padding: '12px',
+          mb: 2,
         }}
       >
-        <ItemSelector value={selectedItem} onChange={setSelectedItem} />
-        <Box sx={{ display: 'flex', gap: '12px' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'row', gap: '48px', alignItems: 'start' }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <ItemSelector value={selectedItem} onChange={setSelectedItem} />
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px', width: 'fit-content', marginRight: '32px' }}>
+            <TextField
+              type="number"
+              variant="filled"
+              size="small"
+              value={amount}
+              onChange={e => {
+                let v = e.target.value;
+                if (v.length > 1 && v.startsWith('0')) v = v.replace(/^0+/, '');
+                // Clamp to available
+                let max = selectedItem ? selectedItem.quantity_usable : Infinity;
+                if (v !== '' && !isNaN(Number(v))) {
+                  let n = Number(v);
+                  if (n < 1) n = 1;
+                  if (max !== undefined && n > max) n = max;
+                  v = String(n);
+                }
+                setAmount(v);
+              }}
+              onBlur={() => {
+                let max = selectedItem ? selectedItem.quantity_usable : Infinity;
+                if (amount === '' || isNaN(Number(amount)) || Number(amount) < 1) setAmount('1');
+                else if (max !== undefined && Number(amount) > max) setAmount(String(max));
+              }}
+              inputProps={{ min: 1, max: selectedItem ? selectedItem.quantity_usable : undefined, style: { textAlign: 'right' } }}
+              InputProps={{
+                startAdornment: (
+                  <span style={{ fontSize: 14, color: '#222', marginRight: 8, display: 'flex', alignItems: 'center', height: '100%' }}>Amount</span>
+                ),
+                style: { display: 'flex', alignItems: 'center', height: 40 }
+              }}
+              sx={{
+                width: 130,
+                background: '#b0b0b0',
+                borderRadius: '6px',
+                '& .MuiFilledInput-root': {
+                  background: '#b0b0b0',
+                  borderRadius: '6px',
+                  border: '1px solid #aaa',
+                  color: '#111',
+                  fontSize: 14,
+                  display: 'flex',
+                  alignItems: 'center',
+                  minHeight: 40,
+                },
+                '& .MuiFilledInput-input': {
+                  display: 'flex',
+                  alignItems: 'center',
+                  height: 40,
+                  padding: 0,
+                  textAlign: 'left',
+                },
+                '& .MuiFilledInput-root.Mui-focused': {
+                  background: '#a0a0a0',
+                },
+              }}
+              disabled={!selectedItem}
+            />
+            <TextField
+              type="number"
+              variant="filled"
+              size="small"
+              value={discount}
+              onChange={e => {
+                let v = e.target.value;
+                if (v.length > 1 && v.startsWith('0')) v = v.replace(/^0+/, '');
+                // Clamp to 100
+                if (v !== '' && !isNaN(Number(v))) {
+                  let n = Number(v);
+                  if (n < 0) n = 0;
+                  if (n > 100) n = 100;
+                  v = String(n);
+                }
+                setDiscount(v);
+              }}
+              onBlur={() => {
+                if (discount === '' || isNaN(Number(discount)) || Number(discount) < 0) setDiscount('0');
+                else if (Number(discount) > 100) setDiscount('100');
+              }}
+              inputProps={{ min: 0, max: 100, style: { textAlign: 'right' } }}
+              InputProps={{
+                startAdornment: (
+                  <span style={{ fontSize: 14, color: '#222', marginRight: 8, display: 'flex', alignItems: 'center', height: '100%' }}>Discount</span>
+                ),
+                style: { display: 'flex', alignItems: 'center', height: 40 }
+              }}
+              sx={{
+                width: 130,
+                background: '#b0b0b0',
+                borderRadius: '6px',
+                '& .MuiFilledInput-root': {
+                  background: '#b0b0b0',
+                  borderRadius: '6px',
+                  border: '1px solid #aaa',
+                  color: '#111',
+                  fontSize: 14,
+                  display: 'flex',
+                  alignItems: 'center',
+                  minHeight: 40,
+                },
+                '& .MuiFilledInput-input': {
+                  display: 'flex',
+                  alignItems: 'center',
+                  height: 40,
+                  padding: 0,
+                  textAlign: 'left',
+                },
+                '& .MuiFilledInput-root.Mui-focused': {
+                  background: '#a0a0a0',
+                },
+              }}
+              disabled={!selectedItem}
+            />
+          </Box>
+        </Box>
+        <Box sx={{ display: 'flex', justifyContent: 'center', padding: '16px 0 0' }}>
           <Button
+            onClick={handleAddItem}
+            disabled={
+              !selectedItem ||
+              amount === '' ||
+              isNaN(Number(amount)) ||
+              Number(amount) < 1 ||
+              (selectedItem && Number(amount) > selectedItem.quantity_usable) ||
+              discount === '' ||
+              isNaN(Number(discount)) ||
+              Number(discount) < 0 ||
+              Number(discount) > 100
+            }
             sx={{
-              border: '1px solid #aaa',
-              background: '#b0b0b0',
-              color: '#111',
+              border: '1px solid #c4c4c4',
+              background: selectedItem ? '#9e9e9e' : '#cfcfcf',
+              color: selectedItem ? '#111' : '#777',
               padding: '10px 16px',
               fontSize: '14px',
               borderRadius: '6px',
               textTransform: 'none',
+              cursor: selectedItem ? 'pointer' : 'not-allowed',
               '&:hover': {
-                background: '#a0a0a0',
+                background: selectedItem ? '#8e8e8e' : '#cfcfcf',
               },
             }}
           >
-            Amount
-          </Button>
-          <Button
-            sx={{
-              border: '1px solid #aaa',
-              background: '#b0b0b0',
-              color: '#111',
-              padding: '10px 16px',
-              fontSize: '14px',
-              borderRadius: '6px',
-              textTransform: 'none',
-              '&:hover': {
-                background: '#a0a0a0',
-              },
-            }}
-          >
-            Discount
+            Add item
           </Button>
         </Box>
       </Box>
 
-      {/* Add item button */}
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          padding: '16px 0',
-        }}
-      >
-        <Button
-          onClick={handleAddItem}
-          disabled={!selectedItem}
-          sx={{
-            border: '1px solid #c4c4c4',
-            background: selectedItem ? '#9e9e9e' : '#cfcfcf',
-            color: selectedItem ? '#111' : '#777',
-            padding: '10px 16px',
-            fontSize: '14px',
-            borderRadius: '6px',
-            textTransform: 'none',
-            cursor: selectedItem ? 'pointer' : 'not-allowed',
-            '&:hover': {
-              background: selectedItem ? '#8e8e8e' : '#cfcfcf',
-            },
-          }}
-        >
-          Add item
-        </Button>
-      </Box>
-
-      {/* Items section */}
       <Box
         sx={{
           bgcolor: '#c7c7c7',
@@ -374,6 +488,17 @@ const OrderWindow = ({
           items={items}
           onEditItem={handleEditItem}
           onDeleteItem={handleDeleteItem}
+        />
+
+        {/* Edit item dialog with available quantity */}
+        <EditItemDialog
+          open={editingItemIndex !== null}
+          item={editingItemIndex !== null ? {
+            ...items[editingItemIndex],
+            quantity_usable: getAvailableForEdit(editingItemIndex)
+          } : null}
+          onClose={() => setEditingItemIndex(null)}
+          onSave={handleSaveItemEdit}
         />
 
         {/* Controls under table */}
@@ -390,22 +515,46 @@ const OrderWindow = ({
             <Typography sx={{ color: '#666', fontSize: '14px' }}>
               Add discount
             </Typography>
-            <select
-              value={orderDiscount}
-              onChange={(e) => setOrderDiscount(Number(e.target.value))}
-              style={{
-                background: '#f0f0f0',
-                border: '1px solid #aaa',
-                borderRadius: '6px',
-                padding: '6px 8px',
-                fontSize: '14px',
+            <TextField
+              type="number"
+              variant="filled"
+              size="small"
+              value={String(orderDiscount)}
+              onChange={e => {
+                let v = e.target.value;
+                if (v.length > 1 && v.startsWith('0')) v = v.replace(/^0+/, '');
+                if (v !== '' && !isNaN(Number(v))) {
+                  let n = Number(v);
+                  if (n < 0) n = 0;
+                  if (n > 100) n = 100;
+                  v = String(n);
+                }
+                setOrderDiscount(v === '' ? 0 : Number(v));
               }}
-            >
-              <option value={0}>0 %</option>
-              <option value={5}>5 %</option>
-              <option value={10}>10 %</option>
-              <option value={15}>15 %</option>
-            </select>
+              onBlur={e => {
+                let v = e.target.value;
+                if (v === '' || isNaN(Number(v)) || Number(v) < 0) setOrderDiscount(0);
+                else if (Number(v) > 100) setOrderDiscount(100);
+              }}
+              inputProps={{ min: 0, max: 100, style: { textAlign: 'right', padding: '4px 8px', height: 24 } }}
+              InputProps={{
+                disableUnderline: true,
+                sx: {
+                  height: 32,
+                  fontSize: 14,
+                  padding: 0,
+                  background: '#f0f0f0',
+                  border: '1px solid #aaa',
+                  borderRadius: '6px',
+                  '& input': {
+                    padding: '4px 8px',
+                    height: 24,
+                  },
+                },
+              }}
+              sx={{ width: 60, minHeight: 0, '.MuiFilledInput-root': { minHeight: 0, height: 32, padding: 0 } }}
+            />
+            <Typography sx={{ color: '#666', fontSize: '14px' }}>%</Typography>
           </Box>
 
           <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
@@ -473,7 +622,7 @@ const OrderWindow = ({
         </Button>
         <Button
           onClick={handleCreateOrder}
-          disabled={items.length === 0 || loading}
+          disabled={items.length === 0 || loading || tableNumber === null}
           sx={{
             border: '1px solid #aaa',
             background: items.length > 0 ? '#8a8a8a' : '#9e9e9e',
