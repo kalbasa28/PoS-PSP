@@ -110,6 +110,8 @@ class OrderTests(TestCase):
         
         self.inventory = ItemInventory.objects.create(
             id=uuid.uuid4(),
+            product_name='Test Product',
+            unit_price=Decimal('10.00'),
             quantity_reserved=0,
             quantity_usable=100,
             unit='pcs'
