@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react';
+
 import { Box, Typography, Button, CircularProgress, Snackbar, Alert, TextField } from '@mui/material';
 import ItemSelector from './ItemSelector';
-import { getOrderReservationManagementSystemAPI } from '../../api/generated';
-import type { Order } from '../../api/generated';
 import ItemsTable from './ItemsTable';
 import OrderSummary from './OrderSummary';
 import EditItemDialog from './EditItemDialog';
+import type { Order } from '../../api/generated';
+import { useOrderWindowLogic } from './hooks/useOrderWindowLogic';
 
 interface OrderWindowProps {
   selectedOrder: Order | null;
@@ -14,259 +14,35 @@ interface OrderWindowProps {
   onClearSelection: () => void;
 }
 
-interface LocalOrderItem {
-  id?: string;
-  productName: string;
-  quantity: number;
-  unitPrice: number;
-  discount: number;
-  quantity_usable?: number;
-}
 const OrderWindow = ({
   selectedOrder,
   onOrderCreated,
   onOrderUpdated,
   onClearSelection,
 }: OrderWindowProps) => {
-  const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [items, setItems] = useState<LocalOrderItem[]>([]);
-  const [tableNumber, setTableNumber] = useState<number | null>(null);
-  const [orderDiscount, setOrderDiscount] = useState<number>(0);
-  const [loading, setLoading] = useState(false);
-  const [editingItemIndex, setEditingItemIndex] = useState<number | null>(null);
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
-  const api = getOrderReservationManagementSystemAPI();
+  const {
+    selectedItem, setSelectedItem,
+    items,
+    tableNumber, setTableNumber,
+    orderDiscount, setOrderDiscount,
+    loading,
+    editingItemIndex, setEditingItemIndex,
+    snackbar, setSnackbar,
+    amount, setAmount,
+    discount, setDiscount,
+    handleAddItem,
+    handleEditItem,
+    handleSaveItemEdit,
+    handleDeleteItem,
+    calculateSubtotal,
+    calculateDiscount,
+    calculateTax,
+    calculateTotal,
+    handleCreateOrder,
+    handleCancelOrder,
 
-  useEffect(() => {
-    if (selectedOrder) {
-      const orderItems = selectedOrder.orderItems || [];
-      setItems(
-        orderItems.map((item) => ({
-          id: item.id,
-          productName: item.productName,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          discount: 0,
-        }))
-      );
-      setTableNumber(selectedOrder.table || null);
-      setOrderDiscount(0);
-    } else {
-      setItems([]);
-      setTableNumber(null);
-      setOrderDiscount(0);
-    }
-  }, [selectedOrder]);
-
-  const [amount, setAmount] = useState<string>('1');
-  const [discount, setDiscount] = useState<string>('0');
-  const handleAddItem = () => {
-    if (!selectedItem) return;
-    const qty = parseInt(amount, 10);
-    const disc = parseInt(discount, 10);
-    const newItem: LocalOrderItem = {
-      productName: selectedItem.product_name,
-      quantity: isNaN(qty) ? 1 : qty,
-      unitPrice: selectedItem.unit_price,
-      discount: isNaN(disc) ? 0 : disc,
-      quantity_usable: selectedItem.quantity_usable,
-    };
-    setItems([...items, newItem]);
-    setSelectedItem(null);
-    setAmount('1');
-    setDiscount('0');
-  };
-
-  const handleEditItem = (index: number) => {
-    setEditingItemIndex(index);
-  };
-
-  function getAvailableForEdit(index: number) {
-    const item = items[index];
-    if (!item) return undefined;
-    let maxAvailable = undefined;
-    for (const it of items) {
-      if (it.productName === item.productName && it.quantity_usable !== undefined) {
-        maxAvailable = it.quantity_usable;
-        break;
-      }
-    }
-    const used = items.reduce((sum, it, idx) =>
-      idx !== index && it.productName === item.productName ? sum + it.quantity : sum, 0);
-    if (maxAvailable !== undefined) {
-      return maxAvailable - used + item.quantity;
-    }
-    return undefined;
-  }
-
-  const handleSaveItemEdit = async (updates: Partial<LocalOrderItem>) => {
-    if (editingItemIndex === null) return;
-
-    const item = items[editingItemIndex];
-    const newItems = [...items];
-    newItems[editingItemIndex] = { ...item, ...updates };
-    setItems(newItems);
-
-    if (selectedOrder && item.id) {
-      try {
-        await api.updateOrderItem(selectedOrder.id, item.id, {
-          quantity: updates.quantity,
-          discountCode: undefined,
-        });
-        setSnackbar({ open: true, message: 'Item updated successfully', severity: 'success' });
-        onOrderUpdated();
-      } catch (error) {
-        console.error('Failed to update item:', error);
-        setSnackbar({ open: true, message: 'Failed to update item', severity: 'error' });
-      }
-    }
-
-    setEditingItemIndex(null);
-  };
-
-  const handleDeleteItem = async (index: number) => {
-    const item = items[index];
-    
-    if (selectedOrder && item.id) {
-      try {
-        await api.removeOrderItem(selectedOrder.id, item.id);
-        setSnackbar({ open: true, message: 'Item removed successfully', severity: 'success' });
-        onOrderUpdated();
-      } catch (error) {
-        console.error('Failed to remove item:', error);
-        setSnackbar({ open: true, message: 'Failed to remove item', severity: 'error' });
-        return;
-      }
-    }
-
-    setItems(items.filter((_, i) => i !== index));
-  };
-
-  const calculateSubtotal = () => {
-    return items.reduce((sum, item) => {
-      const itemTotal = item.quantity * item.unitPrice;
-      const discountAmount = itemTotal * (item.discount / 100);
-      return sum + (itemTotal - discountAmount);
-    }, 0);
-  };
-
-  const calculateDiscount = () => {
-    const subtotal = calculateSubtotal();
-    return subtotal * (orderDiscount / 100);
-  };
-
-  const calculateTax = () => {
-    const afterDiscount = calculateSubtotal() - calculateDiscount();
-    return afterDiscount * 0.15;
-  };
-
-  const calculateTotal = () => {
-    return calculateSubtotal() - calculateDiscount() + calculateTax();
-  };
-
-  const handleCreateOrder = async () => {
-    if (selectedOrder) {
-      await handleUpdateExistingOrder();
-    } else {
-      await handleCreateNewOrder();
-    }
-  };
-
-  const handleCreateNewOrder = async () => {
-    try {
-      setLoading(true);
-      const employee = JSON.parse(localStorage.getItem('current_employee') || '{}');
-      const createResponse = await api.createOrder({
-        business_id: employee.business_id,
-        table: tableNumber || undefined,
-      });
-      const orderId = createResponse.data.id;
-      for (const item of items) {
-        await api.addOrderItem(orderId, {
-          productName: item.productName,
-          unitPrice: item.unitPrice,
-          quantity: item.quantity,
-          discountCode: undefined,
-        });
-      }
-      if (tableNumber) {
-        await api.updateOrder(orderId, {
-          table: tableNumber,
-        });
-      }
-      setSnackbar({ open: true, message: 'Order created successfully', severity: 'success' });
-      onOrderCreated();
-      setItems([]);
-      setTableNumber(null);
-      setOrderDiscount(0);
-    } catch (error) {
-      console.error('Failed to create order:', error);
-      setSnackbar({ open: true, message: 'Failed to create order', severity: 'error' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleUpdateExistingOrder = async () => {
-    if (!selectedOrder) return;
-
-    try {
-      setLoading(true);
-
-      const newItems = items.filter(item => !item.id);
-      for (const item of newItems) {
-        await api.addOrderItem(selectedOrder.id, {
-          productName: item.productName,
-          unitPrice: item.unitPrice,
-          quantity: item.quantity,
-        });
-      }
-
-      if (tableNumber !== selectedOrder.table) {
-        await api.updateOrder(selectedOrder.id, {
-          table: tableNumber || undefined,
-        });
-      }
-
-      setSnackbar({ open: true, message: 'Order updated successfully', severity: 'success' });
-      onOrderUpdated();
-      onClearSelection();
-    } catch (error) {
-      console.error('Failed to update order:', error);
-      setSnackbar({ open: true, message: 'Failed to update order', severity: 'error' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCancelOrder = async () => {
-    if (!selectedOrder) {
-      handleCancel();
-      return;
-    }
-
-    if (window.confirm('Are you sure you want to cancel this order?')) {
-      try {
-        setLoading(true);
-        await api.cancelOrder(selectedOrder.id);
-        setSnackbar({ open: true, message: 'Order cancelled successfully', severity: 'success' });
-        onOrderCreated(); // Reload orders
-        onClearSelection();
-      } catch (error) {
-        console.error('Failed to cancel order:', error);
-        setSnackbar({ open: true, message: 'Failed to cancel order', severity: 'error' });
-      } finally {
-        setLoading(false);
-      }
-    }
-  };
-
-  const handleCancel = () => {
-    setItems([]);
-    setTableNumber(null);
-    setOrderDiscount(0);
-    onClearSelection();
-  };
+    getAvailableForEdit,
+  } = useOrderWindowLogic(selectedOrder, onOrderCreated, onOrderUpdated, onClearSelection);
 
   return (
     <Box
