@@ -14,9 +14,10 @@ interface ItemsTableProps {
   items: LocalOrderItem[];
   onEditItem: (index: number) => void;
   onDeleteItem: (index: number) => void;
+  disableActions?: boolean;
 }
 
-const ItemsTable = ({ items, onEditItem, onDeleteItem }: ItemsTableProps) => {
+const ItemsTable = ({ items, onEditItem, onDeleteItem, disableActions }: ItemsTableProps) => {
   return (
     <Box
       sx={{
@@ -102,7 +103,11 @@ const ItemsTable = ({ items, onEditItem, onDeleteItem }: ItemsTableProps) => {
                 {item.quantity}
               </td>
               <td style={{ padding: '10px 12px', color: '#222' }}>
-                {item.unitPrice.toFixed(2)}
+                {typeof item.unitPrice === 'number' && !isNaN(item.unitPrice)
+                  ? item.unitPrice.toFixed(2)
+                  : (typeof item.unitPrice === 'string' && !isNaN(Number(item.unitPrice)))
+                  ? Number(item.unitPrice).toFixed(2)
+                  : '0.00'}
               </td>
               <td style={{ padding: '10px 12px', color: '#222' }}>
                 {item.discount}
@@ -112,15 +117,18 @@ const ItemsTable = ({ items, onEditItem, onDeleteItem }: ItemsTableProps) => {
                   <IconButton
                     size="small"
                     onClick={() => onEditItem(index)}
+                    disabled={disableActions}
                     sx={{
                       border: '1px solid #aaa',
-                      background: '#f0f0f0',
+                      background: disableActions ? '#e0e0e0' : '#f0f0f0',
                       color: '#111',
                       fontSize: '14px',
                       borderRadius: '4px',
                       padding: '6px 8px',
+                      opacity: disableActions ? 0.5 : 1,
+                      cursor: disableActions ? 'not-allowed' : 'pointer',
                       '&:hover': {
-                        background: '#e0e0e0',
+                        background: disableActions ? '#e0e0e0' : '#e0e0e0',
                       },
                     }}
                   >
@@ -129,15 +137,18 @@ const ItemsTable = ({ items, onEditItem, onDeleteItem }: ItemsTableProps) => {
                   <IconButton
                     size="small"
                     onClick={() => onDeleteItem(index)}
+                    disabled={disableActions}
                     sx={{
                       border: '1px solid #aaa',
-                      background: '#f0f0f0',
+                      background: disableActions ? '#e0e0e0' : '#f0f0f0',
                       color: '#111',
                       fontSize: '14px',
                       borderRadius: '4px',
                       padding: '6px 8px',
+                      opacity: disableActions ? 0.5 : 1,
+                      cursor: disableActions ? 'not-allowed' : 'pointer',
                       '&:hover': {
-                        background: '#e0e0e0',
+                        background: disableActions ? '#e0e0e0' : '#e0e0e0',
                       },
                     }}
                   >

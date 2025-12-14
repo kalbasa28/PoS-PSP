@@ -110,6 +110,8 @@ class OrderTests(TestCase):
         
         self.inventory = ItemInventory.objects.create(
             id=uuid.uuid4(),
+            product_name='Test Product',
+            unit_price=Decimal('10.00'),
             quantity_reserved=0,
             quantity_usable=100,
             unit='pcs'
@@ -141,7 +143,7 @@ class OrderTests(TestCase):
         self.assertEqual(data['status'], 'Unpaid')
         self.assertEqual(data['table'], 5)
         self.assertEqual(data['location'], 'Main Hall')
-        self.assertFalse(data['order_closed'])
+        self.assertFalse(data['orderClosed'])
     
     def test_create_order_with_discount(self):
         response = self.client.post('/orders/', 
@@ -290,7 +292,7 @@ class OrderTests(TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(data['status'], 'Cancelled')
-        self.assertTrue(data['order_closed'])
+        self.assertTrue(data['orderClosed'])
     
     def test_add_order_item(self):
         order = Order.objects.create(
@@ -314,7 +316,7 @@ class OrderTests(TestCase):
         
         self.assertEqual(response.status_code, 201)
         data = response.json()
-        self.assertEqual(data['product_name'], 'Test Product')
+        self.assertEqual(data['productName'], 'Test Product')
         self.assertEqual(data['quantity'], 2)
     
     def test_add_order_item_with_discount(self):

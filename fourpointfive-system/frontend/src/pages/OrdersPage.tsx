@@ -1,16 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Box } from '@mui/material';
 import { getOrderReservationManagementSystemAPI } from '../api/generated';
 import type { Order, OrderItem as OrderItemType } from '../api/generated';
 import CurrentOrdersSidebar from '../components/orders/CurrentOrdersSidebar';
 import OrderWindow from '../components/orders/OrderWindow';
 
-const OrdersPage = () => {
+
+interface OrdersPageProps {
+  selectedOrder: Order | null;
+  setSelectedOrder: (order: Order | null) => void;
+}
+
+const OrdersPage = ({ selectedOrder, setSelectedOrder }: OrdersPageProps) => {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const api = getOrderReservationManagementSystemAPI();
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  const orderWindowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadOrders();
@@ -43,7 +50,6 @@ const OrdersPage = () => {
   const handleOrderUpdated = async () => {
     await loadOrders();
     if (selectedOrder) {
-      // Refresh the selected order
       try {
         const response = await api.getOrder(selectedOrder.id);
         setSelectedOrder(response.data);
@@ -53,6 +59,9 @@ const OrdersPage = () => {
     }
   };
 
+
+
+
   return (
     <Box
       sx={{
@@ -60,7 +69,7 @@ const OrdersPage = () => {
         gridTemplateColumns: '320px 1fr',
         gap: '24px',
         padding: '24px',
-        minHeight: 'calc(100vh - 64px)', // Subtract AppBar height
+        minHeight: 'calc(100vh - 64px)',
         bgcolor: '#f0f0f0',
       }}
     >
@@ -78,18 +87,22 @@ const OrdersPage = () => {
           {error}
         </Box>
       )}
-      <CurrentOrdersSidebar
-        orders={orders}
-        selectedOrder={selectedOrder}
-        onSelectOrder={handleSelectOrder}
-        loading={loading}
-      />
-      <OrderWindow
-        selectedOrder={selectedOrder}
-        onOrderCreated={handleOrderCreated}
-        onOrderUpdated={handleOrderUpdated}
-        onClearSelection={() => setSelectedOrder(null)}
-      />
+      <div ref={sidebarRef} style={{ height: '100%' }}>
+        <CurrentOrdersSidebar
+          orders={orders}
+          selectedOrder={selectedOrder}
+          onSelectOrder={handleSelectOrder}
+          loading={loading}
+        />
+      </div>
+      <div ref={orderWindowRef} style={{ height: '100%' }}>
+        <OrderWindow
+          selectedOrder={selectedOrder}
+          onOrderCreated={handleOrderCreated}
+          onOrderUpdated={handleOrderUpdated}
+          onClearSelection={() => setSelectedOrder(null)}
+        />
+      </div>
     </Box>
   );
 };

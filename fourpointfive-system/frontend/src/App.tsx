@@ -33,11 +33,19 @@ const theme = createTheme({
 const Dashboard = () => {
   const { employee, logout } = useAuth();
   const [selectedView, setSelectedView] = useState<string>('');
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
+
+  const handleSelectView = (view: string) => {
+    setSelectedView(view);
+    if (view === 'orders') {
+      setSelectedOrder(null);
+    }
+  };
 
   const renderContent = () => {
     switch (selectedView) {
       case 'orders':
-        return <OrdersPage />;
+        return <OrdersPage selectedOrder={selectedOrder} setSelectedOrder={setSelectedOrder} />;
       case 'reservations':
         return (
           <Box sx={{ p: 4, textAlign: 'center' }}>
@@ -110,7 +118,7 @@ const Dashboard = () => {
         </Toolbar>
       </AppBar>
       <Box sx={{ display: 'flex', flexGrow: 1, overflow: 'auto', bgcolor: '#f0f0f0' }}>
-        <NavigationSidebar selectedView={selectedView} onSelectView={setSelectedView} />
+        <NavigationSidebar selectedView={selectedView} onSelectView={handleSelectView} />
         <Box sx={{ flexGrow: 1, overflow: 'auto' }}>
           {renderContent()}
         </Box>
