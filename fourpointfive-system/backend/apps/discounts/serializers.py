@@ -3,6 +3,7 @@ from .models import Discount
 
 class DiscountSerializer(serializers.ModelSerializer):
     discountCode = serializers.CharField(source='discount_code')
+    businessId = serializers.UUIDField(source='business_id')
     applicableProductIds = serializers.ListField(
         source='applicable_product_ids',
         child=serializers.UUIDField(),
@@ -14,7 +15,7 @@ class DiscountSerializer(serializers.ModelSerializer):
     class Meta:
         model = Discount
         fields = [
-            'business_id',
+            'businessId',
             'name',
             'percentage',
             'discountCode',

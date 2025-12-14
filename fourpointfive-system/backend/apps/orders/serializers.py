@@ -6,6 +6,7 @@ from apps.taxes.serializers import TaxSerializer
 from apps.discounts.models import Discount
 from apps.taxes.models import ServiceChargeConfig
 from apps.inventory.models import ItemInventory, ItemVariation
+from apps.discounts.serializers import DiscountSerializer
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -43,6 +44,7 @@ class OrderSerializer(serializers.ModelSerializer):
     createdAt = serializers.DateTimeField(source='created_at')
     closedAt = serializers.DateTimeField(source='closed_at', allow_null=True, required=False)
     orderClosed = serializers.BooleanField(source='order_closed')
+    discount = DiscountSerializer(read_only=True)
 
     class Meta:
         model = Order
@@ -67,7 +69,7 @@ class OrderSerializer(serializers.ModelSerializer):
         ]
 
 class CreateOrderSerializer(serializers.Serializer):
-    business_id = serializers.UUIDField()
+    businessId = serializers.UUIDField()
     table = serializers.IntegerField(required=False, allow_null=True)
     location = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     discountCode = serializers.CharField(required=False, allow_null=True, allow_blank=True)

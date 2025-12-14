@@ -110,7 +110,7 @@ export interface PaginationMeta {
 
 export interface Order {
   id: string;
-  business_id: string;
+  businessId: string;
   status: OrderStatus;
   /**
    * Order-level discount
@@ -234,7 +234,7 @@ export interface Receipt {
 
 export interface Reservation {
   id: string;
-  business_id: string;
+  businessId: string;
   status: ReservationStatus;
   /** @nullable */
   customer?: Customer;
@@ -288,7 +288,7 @@ export const DiscountScope = {
 
 export interface Discount {
   id: string;
-  business_id?: string;
+  businessId?: string;
   name: string;
   /**
    * @minimum 0
@@ -306,7 +306,7 @@ export interface Discount {
 
 export interface Tax {
   id: string;
-  business_id: string;
+  businessId: string;
   name: string;
   rate: number;
   effectiveFrom: string;
@@ -321,7 +321,7 @@ export interface Tax {
 
 export interface ServiceChargeConfig {
   id: string;
-  business_id: string;
+  businessId: string;
   name: string;
   /**
    * Service charge as decimal (0.15 = 15%)
@@ -341,7 +341,7 @@ export interface ServiceChargeConfig {
 export interface Employee {
   id: string;
   /** Which business this employee belongs to */
-  business_id: string;
+  businessId: string;
   username: string;
   passwordHash: string;
   firstName: string;
@@ -373,7 +373,7 @@ export interface BusinessInfo {
 
 export interface Service {
   id: string;
-  business_id: string;
+  businessId: string;
   name: string;
   /** @nullable */
   description?: string | null;
@@ -402,7 +402,7 @@ export interface LoginResponse {
 }
 
 export interface CreateOrderRequest {
-  business_id: string;
+  businessId: string;
   /** @nullable */
   table?: number | null;
   /** @nullable */
@@ -474,7 +474,7 @@ export interface RefundRequest {
 }
 
 export interface CreateReservationRequest {
-  business_id: string;
+  businessId: string;
   service: string;
   /** @nullable */
   serviceId?: string | null;
@@ -506,7 +506,7 @@ export interface UpdateReservationRequest {
 }
 
 export interface CreateEmployeeRequest {
-  business_id: string;
+  businessId: string;
   username: string;
   password: string;
   firstName: string;
@@ -527,7 +527,7 @@ export interface UpdateEmployeeRequest {
 }
 
 export interface CreateTaxRequest {
-  business_id: string;
+  businessId: string;
   name: string;
   rate: number;
   effectiveFrom: string;
@@ -552,7 +552,7 @@ export const CreateDiscountRequestScope = {
 } as const;
 
 export interface CreateDiscountRequest {
-  business_id: string;
+  businessId: string;
   name: string;
   percentage: number;
   discountCode: string;
@@ -581,7 +581,7 @@ export type CreateProductRequestInventory = {
 };
 
 export interface CreateProductRequest {
-  business_id: string;
+  businessId: string;
   name: string;
   unitPrice: number;
   taxId: string;
@@ -596,7 +596,7 @@ export interface UpdateProductRequest {
 }
 
 export interface CreateServiceRequest {
-  business_id: string;
+  businessId: string;
   name: string;
   description?: string;
   durationMinutes: number;
@@ -640,7 +640,7 @@ export interface UpdateBusinessRequest {
 }
 
 export interface CreateServiceChargeRequest {
-  business_id: string;
+  businessId: string;
   name: string;
   percentage: number;
   effectiveFrom: string;
@@ -687,7 +687,7 @@ export type ListAvailableItemsParams = {
   /**
    * Filter by business ID
    */
-  business_id?: string;
+  businessId?: string;
   /**
    * Filter by product name (partial match)
    */
@@ -711,7 +711,7 @@ export type ListOrdersParams = {
    * @minimum 0
    */
   offset?: OffsetParamParameter;
-  business_id?: string;
+  businessId?: string;
   status?: OrderStatus;
   location?: string;
   table?: number;
@@ -765,7 +765,7 @@ export type ListReservationsParams = {
    * @minimum 0
    */
   offset?: OffsetParamParameter;
-  business_id?: string;
+  businessId?: string;
   employee_id?: string;
   status?: ReservationStatus;
   from_date?: string;
@@ -824,7 +824,7 @@ export type ListEmployeesParams = {
    * @minimum 0
    */
   offset?: OffsetParamParameter;
-  business_id?: string;
+  businessId?: string;
   role?: UserRole;
   /**
    * Filter by first name (partial match)
@@ -937,7 +937,7 @@ export type ListTaxesParams = {
    * @minimum 0
    */
   offset?: OffsetParamParameter;
-  business_id: string;
+  businessId: string;
   /**
    * Only return taxes effective at current date
    */
@@ -983,7 +983,7 @@ export type ListDiscountsParams = {
    * @minimum 0
    */
   offset?: OffsetParamParameter;
-  business_id: string;
+  businessId: string;
   /**
    * Only return non-expired discounts
    */
@@ -1034,6 +1034,10 @@ export const ListDiscountsSortOrder = {
 export type ListDiscounts200 = {
   meta?: PaginationMeta;
   items?: Discount[];
+};
+
+export type ValidateDiscountParams = {
+  businessId: string;
 };
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -1115,7 +1119,7 @@ Creates new order with status Unpaid (open).
   };
 
   /**
- * **Authorization:** employee+ (filtered by business_id for non-superadmin)
+ * **Authorization:** employee+ (filtered by businessId for non-superadmin)
 
  * @summary List orders
  */
@@ -1769,10 +1773,11 @@ Discounts can be order-level or item-level (specific products).
    */
   const validateDiscount = (
     discountCode: string,
+    params: ValidateDiscountParams,
     options?: SecondParameter<typeof axiosInstance<Discount>>,
   ) => {
     return axiosInstance<Discount>(
-      { url: `/discounts/validate/${discountCode}`, method: "GET" },
+      { url: `/discounts/validate/${discountCode}`, method: "GET", params },
       options,
     );
   };
