@@ -210,7 +210,7 @@ components:
       type: object
       required:
         - id
-        - business_id
+        - businessId
         - status
         - createdAt
         - orderClosed
@@ -218,7 +218,7 @@ components:
         id:
           type: string
           format: uuid
-        business_id:
+        businessId:
           type: string
           format: uuid
         status:
@@ -482,7 +482,7 @@ components:
       type: object
       required:
         - id
-        - business_id
+        - businessId
         - status
         - customerName
         - customerPhoneNum
@@ -494,7 +494,7 @@ components:
         id:
           type: string
           format: uuid
-        business_id:
+        businessId:
           type: string
           format: uuid
         status:
@@ -573,7 +573,7 @@ components:
         id:
           type: string
           format: uuid
-        business_id:
+        businessId:
           type: string
           format: uuid
         name:
@@ -605,7 +605,7 @@ components:
       type: object
       required:
         - id
-        - business_id
+        - businessId
         - name
         - rate
         - effectiveFrom
@@ -613,7 +613,7 @@ components:
         id:
           type: string
           format: uuid
-        business_id:
+        businessId:
           type: string
           format: uuid
         name:
@@ -639,7 +639,7 @@ components:
       type: object
       required:
         - id
-        - business_id
+        - businessId
         - name
         - percentage
         - effectiveFrom
@@ -647,7 +647,7 @@ components:
         id:
           type: string
           format: uuid
-        business_id:
+        businessId:
           type: string
           format: uuid
         name:
@@ -677,7 +677,7 @@ components:
       type: object
       required:
         - id
-        - business_id
+        - businessId
         - username
         - passwordHash
         - firstName
@@ -690,7 +690,7 @@ components:
         id:
           type: string
           format: uuid
-        business_id:
+        businessId:
           type: string
           format: uuid
           description: Which business this employee belongs to
@@ -764,14 +764,14 @@ components:
       type: object
       required:
         - id
-        - business_id
+        - businessId
         - name
         - durationMinutes
       properties:
         id:
           type: string
           format: uuid
-        business_id:
+        businessId:
           type: string
           format: uuid
         name:
@@ -830,9 +830,9 @@ components:
     CreateOrderRequest:
       type: object
       required:
-        - business_id
+        - businessId
       properties:
-        business_id:
+        businessId:
           type: string
           format: uuid
         table:
@@ -946,14 +946,14 @@ components:
     CreateReservationRequest:
       type: object
       required:
-        - business_id
+        - businessId
         - service
         - customerName
         - customerPhoneNum
         - bookedFor
         - employeeId
       properties:
-        business_id:
+        businessId:
           type: string
           format: uuid
         service:
@@ -1019,7 +1019,7 @@ components:
     CreateEmployeeRequest:
       type: object
       required:
-        - business_id
+        - businessId
         - username
         - password
         - firstName
@@ -1029,7 +1029,7 @@ components:
         - employedFrom
         - role
       properties:
-        business_id:
+        businessId:
           type: string
           format: uuid
         username:
@@ -1071,12 +1071,12 @@ components:
     CreateTaxRequest:
       type: object
       required:
-        - business_id
+        - businessId
         - name
         - rate
         - effectiveFrom
       properties:
-        business_id:
+        businessId:
           type: string
           format: uuid
         name:
@@ -1110,12 +1110,12 @@ components:
     CreateDiscountRequest:
       type: object
       required:
-        - business_id
+        - businessId
         - name
         - percentage
         - discountCode
       properties:
-        business_id:
+        businessId:
           type: string
           format: uuid
         name:
@@ -1159,12 +1159,12 @@ components:
     CreateProductRequest:
       type: object
       required:
-        - business_id
+        - businessId
         - name
         - unitPrice
         - taxId
       properties:
-        business_id:
+        businessId:
           type: string
           format: uuid
         name:
@@ -1213,12 +1213,12 @@ components:
     CreateServiceRequest:
       type: object
       required:
-        - business_id
+        - businessId
         - name
         - durationMinutes
         - taxId
       properties:
-        business_id:
+        businessId:
           type: string
           format: uuid
         name:
@@ -1317,12 +1317,12 @@ components:
     CreateServiceChargeRequest:
       type: object
       required:
-        - business_id
+        - businessId
         - name
         - percentage
         - effectiveFrom
       properties:
-        business_id:
+        businessId:
           type: string
           format: uuid
         name:
@@ -1427,7 +1427,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/LimitParam'
         - $ref: '#/components/parameters/OffsetParam'
-        - name: business_id
+        - name: businessId
           in: query
           schema:
             type: string
@@ -1492,12 +1492,12 @@ paths:
         - Orders
       summary: List orders
       description: |
-        **Authorization:** employee+ (filtered by business_id for non-superadmin)
+        **Authorization:** employee+ (filtered by businessId for non-superadmin)
       operationId: listOrders
       parameters:
         - $ref: '#/components/parameters/LimitParam'
         - $ref: '#/components/parameters/OffsetParam'
-        - name: business_id
+        - name: businessId
           in: query
           schema:
             type: string
@@ -1832,7 +1832,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/LimitParam'
         - $ref: '#/components/parameters/OffsetParam'
-        - name: business_id
+        - name: businessId
           in: query
           schema:
             type: string
@@ -2036,7 +2036,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/LimitParam'
         - $ref: '#/components/parameters/OffsetParam'
-        - name: business_id
+        - name: businessId
           in: query
           schema:
             type: string
@@ -2299,7 +2299,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/LimitParam'
         - $ref: '#/components/parameters/OffsetParam'
-        - name: business_id
+        - name: businessId
           in: query
           required: true
           schema:
@@ -2430,7 +2430,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/LimitParam'
         - $ref: '#/components/parameters/OffsetParam'
-        - name: business_id
+        - name: businessId
           in: query
           required: true
           schema:
@@ -2544,6 +2544,12 @@ paths:
         required: true
         schema:
           type: string
+      - name: businessId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
     get:
       tags:
         - Discounts

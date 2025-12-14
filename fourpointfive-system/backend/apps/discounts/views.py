@@ -38,14 +38,14 @@ def discounts(request):
     elif request.method == 'GET':
         @require_auth
         def handle_get(req):
-            business_id = req.query_params.get('business_id')
+            business_id = req.query_params.get('businessId')
             if not business_id:
-                return Response({"detail": "business_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({"detail": "businessId is required"}, status=status.HTTP_400_BAD_REQUEST)
             try:
                 uuid.UUID(business_id)
             except ValueError:
                 return Response(
-                    {"business_id": "Must be a valid UUID"},
+                    {"businessId": "Must be a valid UUID"},
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
@@ -184,17 +184,17 @@ def discounts_validate(request, discountCode):
     def handle_validate(req, code):
         # Although not in YAML specification, it makes sense that uniqueness
         # of each code would be tied to a business, rather than globally
-        business_id = req.query_params.get('business_id')
+        business_id = req.query_params.get('businessId')
         if not business_id:
             return Response(
-                {"detail": "business_id query parameter is required"},
+                {"detail": "businessId query parameter is required"},
                 status=status.HTTP_400_BAD_REQUEST
             )
         try:
             uuid.UUID(business_id)
         except ValueError:
             return Response(
-                {"business_id": "Must be a valid UUID"},
+                {"businessId": "Must be a valid UUID"},
                 status=status.HTTP_400_BAD_REQUEST
             )
 

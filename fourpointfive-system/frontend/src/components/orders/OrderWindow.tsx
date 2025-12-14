@@ -30,6 +30,7 @@ const OrderWindow = ({
     snackbar, setSnackbar,
     amount, setAmount,
     discount, setDiscount,
+    discountCode, setDiscountCode,
     handleAddItem,
     handleEditItem,
     handleSaveItemEdit,
@@ -40,6 +41,8 @@ const OrderWindow = ({
     calculateTotal,
     handleCreateOrder,
     handleCancelOrder,
+    handleApplyDiscount,
+    handleClearDiscount,
 
     getAvailableForEdit,
   } = useOrderWindowLogic(selectedOrder, onOrderCreated, onOrderUpdated, onClearSelection);
@@ -296,30 +299,27 @@ const OrderWindow = ({
         >
           <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
             <Typography sx={{ color: '#666', fontSize: '14px' }}>
-              Add discount
+              Discount code
             </Typography>
+
             <TextField
-              type="number"
               variant="filled"
               size="small"
-              value={String(orderDiscount)}
-              onChange={e => {
-                let v = e.target.value;
-                if (v.length > 1 && v.startsWith('0')) v = v.replace(/^0+/, '');
-                if (v !== '' && !isNaN(Number(v))) {
-                  let n = Number(v);
-                  if (n < 0) n = 0;
-                  if (n > 100) n = 100;
-                  v = String(n);
-                }
-                setOrderDiscount(v === '' ? 0 : Number(v));
+              placeholder="CODE"
+              value={discountCode}
+              onChange={e => setDiscountCode(e.target.value.toUpperCase())}
+              inputProps={{ min: 0, max: 100, 
+                style: { 
+                  textAlign: 'right', 
+                  padding: '4px 8px', 
+                  height: 24 
+                }, 
+                readOnly: !!(
+                  selectedOrder && 
+                  selectedOrder.status && 
+                  selectedOrder.status !== 'Unpaid'
+                ) 
               }}
-              onBlur={e => {
-                let v = e.target.value;
-                if (v === '' || isNaN(Number(v)) || Number(v) < 0) setOrderDiscount(0);
-                else if (Number(v) > 100) setOrderDiscount(100);
-              }}
-              inputProps={{ min: 0, max: 100, style: { textAlign: 'right', padding: '4px 8px', height: 24 }, readOnly: !!(selectedOrder && selectedOrder.status && selectedOrder.status !== 'Unpaid') }}
               InputProps={{
                 disableUnderline: true,
                 sx: {
@@ -335,10 +335,60 @@ const OrderWindow = ({
                   },
                 },
               }}
-              sx={{ width: 60, minHeight: 0, '.MuiFilledInput-root': { minHeight: 0, height: 32, padding: 0 } }}
-              disabled={!!(selectedOrder && selectedOrder.status && selectedOrder.status !== 'Unpaid')}
+              sx={{
+                width: 140, 
+                minHeight: 0, 
+                '.MuiFilledInput-root': {
+                  minHeight: 0, 
+                  height: 32, 
+                  padding: 0 
+                } 
+              }}
+              disabled={
+                !selectedOrder || selectedOrder.status !== 'Unpaid'
+              }
             />
-            <Typography sx={{ color: '#666', fontSize: '14px' }}>%</Typography>
+                        <Button
+              variant="contained"
+              size="small"
+              sx={{
+                height: 32,
+                minWidth: 64,
+                textTransform: 'none',
+                fontSize: 14,
+              }}
+              disabled={
+                !discountCode ||
+                !!(
+                  selectedOrder &&
+                  selectedOrder.status &&
+                  selectedOrder.status !== 'Unpaid'
+                ) 
+              }
+              onClick={handleApplyDiscount}
+            >
+              Apply
+            </Button>
+            <Button
+              variant="contained"
+              size="small"
+              sx={{
+                height: 32,
+                minWidth: 64,
+                textTransform: 'none',
+                fontSize: 14,
+              }}
+              disabled={
+                !!(
+                  selectedOrder &&
+                  selectedOrder.status &&
+                  selectedOrder.status !== 'Unpaid'
+                ) 
+              }
+              onClick={handleClearDiscount}
+            >
+              Clear
+            </Button>
           </Box>
 
           <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>

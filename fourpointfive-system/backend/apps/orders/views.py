@@ -61,7 +61,7 @@ def orders(request):
                 )
         
         order = Order.objects.create(
-            business_id=data['business_id'],
+            business_id=data['businessId'],
             status='Unpaid',
             discount=discount,
             table=data.get('table'),

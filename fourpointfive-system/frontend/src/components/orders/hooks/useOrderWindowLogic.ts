@@ -34,7 +34,8 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
         }))
       );
       setTableNumber(selectedOrder.table || null);
-      setOrderDiscount(0);
+      setOrderDiscount(selectedOrder.discount ? selectedOrder.discount.percentage : 0);
+      console.log('Selected Order Discount: ', selectedOrder.discount);
     } else {
       setItems([]);
       setTableNumber(null);
@@ -44,6 +45,7 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
 
   const [amount, setAmount] = useState<string>('1');
   const [discount, setDiscount] = useState<string>('0');
+  const [discountCode, setDiscountCode] = useState<string>('');
 
   function getAvailableForEdit(index: number) {
     const item = items[index];
@@ -94,7 +96,6 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
       try {
         await api.updateOrderItem(selectedOrder.id, item.id, {
           quantity: updates.quantity,
-          discountCode: undefined,
         });
         setSnackbar({ open: true, message: 'Item updated successfully', severity: 'success' });
         onOrderUpdated();
@@ -156,8 +157,9 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     try {
       setLoading(true);
       const employee = JSON.parse(localStorage.getItem('current_employee') || '{}');
+      console.log(employee);
       const createResponse = await api.createOrder({
-        business_id: employee.business_id,
+        businessId: employee.business_id,
         table: tableNumber || undefined,
       });
       const orderId = createResponse.data.id;
@@ -243,6 +245,52 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     onClearSelection();
   };
 
+  const handleApplyDiscount = async () => {
+    if (!selectedOrder?.id || !discountCode) return;
+
+    try 
+    {
+      var discount = await api.validateDiscount(discountCode, {
+        businessId: selectedOrder.businessId,
+      });
+    
+    } catch (error: any) {
+        setSnackbar({ open: true, message: 'Invalid discount code', severity: 'error' });
+        return;
+    }
+
+    try {
+
+      await api.updateOrder(selectedOrder.id, 
+        {
+          discountCode: discountCode
+        }
+      );
+
+      setSnackbar({ open: true, message: 'Discount applied successfully', severity: 'success' });
+      setOrderDiscount(discount.data.percentage);
+      onOrderUpdated();
+    } catch (error: any) {
+      console.error('Failed to apply discount:', error);
+      setSnackbar({ open: true, message: 'Failed to apply discount', severity: 'error' });
+    }
+  }
+
+  const handleClearDiscount = async () => {
+    if (!selectedOrder?.id) return;
+    try {
+      await api.updateOrder(selectedOrder.id, {
+        discountCode: null
+      });
+      setSnackbar({ open: true, message: 'Discount cleared successfully', severity: 'success' });
+      setOrderDiscount(0);
+      onOrderUpdated();
+    } catch (error: any) {
+      console.error('Failed to clear discount:', error);
+      setSnackbar({ open: true, message: 'Failed to clear discount', severity: 'error' });
+    }
+  }
+
   return {
     selectedItem, setSelectedItem,
     items, setItems,
@@ -253,6 +301,7 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     snackbar, setSnackbar,
     amount, setAmount,
     discount, setDiscount,
+    discountCode, setDiscountCode,
     handleAddItem,
     handleEditItem,
     handleSaveItemEdit,
@@ -264,6 +313,8 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     handleCreateOrder,
     handleCancelOrder,
     handleCancel,
+    handleApplyDiscount,
+    handleClearDiscount,
     getAvailableForEdit,
   };
 }

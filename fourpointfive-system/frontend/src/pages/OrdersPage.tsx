@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Box } from '@mui/material';
 import { getOrderReservationManagementSystemAPI } from '../api/generated';
-import type { Order, OrderItem as OrderItemType } from '../api/generated';
+import type { Order } from '../api/generated';
 import CurrentOrdersSidebar from '../components/orders/CurrentOrdersSidebar';
 import OrderWindow from '../components/orders/OrderWindow';
 
