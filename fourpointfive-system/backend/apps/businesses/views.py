@@ -9,7 +9,7 @@ from apps.authentication.decorators import require_auth, require_roles
 @api_view(['POST', 'GET'])
 def businesses(request):
     if request.method == 'POST':
-       # @require_roles('superadmin')
+        @require_roles('superadmin')
         def handle_post(req):
             serializer = BusinessInfoCreateSerializer(data=req.data)
             if serializer.is_valid():
@@ -20,7 +20,7 @@ def businesses(request):
         return handle_post(request)
     
     elif request.method == 'GET':
-       # @require_auth
+        @require_auth
         def handle_get(req):
             businesses = BusinessInfo.objects.all()
 
