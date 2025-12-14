@@ -25,7 +25,7 @@ from apps.payments.serializers import ReceiptSerializer
 
 
 @api_view(['POST', 'GET'])
-#@require_auth
+@require_auth
 def orders(request):
     if request.method == 'POST':
         serializer = CreateOrderSerializer(data=request.data)
@@ -35,11 +35,11 @@ def orders(request):
         data = serializer.validated_data
         employee = request.employee
         
-        # if employee.role != 'superadmin' and str(employee.business_id) != str(data['business_id']):
-        #     return Response(
-        #         {'detail': 'Cannot create order for another business'},
-        #         status=status.HTTP_403_FORBIDDEN
-        #     )
+        if employee.role != 'superadmin' and str(employee.business_id) != str(data['business_id']):
+            return Response(
+                {'detail': 'Cannot create order for another business'},
+                status=status.HTTP_403_FORBIDDEN
+            )
         
         discount = None
         if data.get('discountCode'):
@@ -79,8 +79,8 @@ def orders(request):
         employee = request.employee
         queryset = Order.objects.all()
         
-        # if employee.role != 'superadmin':
-        #     queryset = queryset.filter(business_id=employee.business_id)
+        if employee.role != 'superadmin':
+            queryset = queryset.filter(business_id=employee.business_id)
         
         business_id = request.query_params.get('business_id')
         if business_id:
@@ -150,7 +150,7 @@ def orders(request):
 
 
 @api_view(['GET', 'PATCH', 'DELETE'])
-#@require_auth
+@require_auth
 def order_detail(request, order_id):
     employee = request.employee
     
@@ -162,11 +162,11 @@ def order_detail(request, order_id):
             status=status.HTTP_404_NOT_FOUND
         )
     
-    # if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
-    #     return Response(
-    #         {'detail': 'Cannot access order from another business'},
-    #         status=status.HTTP_403_FORBIDDEN
-    #     )
+    if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        return Response(
+            {'detail': 'Cannot access order from another business'},
+            status=status.HTTP_403_FORBIDDEN
+        )
     
     if request.method == 'GET':
         serializer = OrderSerializer(order)
@@ -273,11 +273,11 @@ def add_order_item(request, order_id):
             status=status.HTTP_404_NOT_FOUND
         )
     
-    # if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
-    #     return Response(
-    #         {'detail': 'Cannot access order from another business'},
-    #         status=status.HTTP_403_FORBIDDEN
-    #     )
+    if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        return Response(
+            {'detail': 'Cannot access order from another business'},
+            status=status.HTTP_403_FORBIDDEN
+        )
     
     if order.status != 'Unpaid':
         return Response(
@@ -377,11 +377,11 @@ def order_item_detail(request, order_id, item_id):
             status=status.HTTP_404_NOT_FOUND
         )
     
-    # if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
-    #     return Response(
-    #         {'detail': 'Cannot access order from another business'},
-    #         status=status.HTTP_403_FORBIDDEN
-    #     )
+    if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        return Response(
+            {'detail': 'Cannot access order from another business'},
+            status=status.HTTP_403_FORBIDDEN
+        )
     
     if order.status != 'Unpaid':
         return Response(
@@ -480,11 +480,11 @@ def create_payment(request, order_id):
             status=status.HTTP_404_NOT_FOUND
         )
     
-    # if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
-    #     return Response(
-    #         {'detail': 'Cannot access order from another business'},
-    #         status=status.HTTP_403_FORBIDDEN
-    #     )
+    if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        return Response(
+            {'detail': 'Cannot access order from another business'},
+            status=status.HTTP_403_FORBIDDEN
+        )
     
     if order.status != 'Unpaid':
         return Response(
@@ -553,11 +553,11 @@ def refund_payment(request, order_id):
             status=status.HTTP_404_NOT_FOUND
         )
     
-    # if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
-    #     return Response(
-    #         {'detail': 'Cannot access order from another business'},
-    #         status=status.HTTP_403_FORBIDDEN
-    #     )
+    if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        return Response(
+            {'detail': 'Cannot access order from another business'},
+            status=status.HTTP_403_FORBIDDEN
+        )
     
     if order.status != 'Paid':
         return Response(
@@ -609,7 +609,7 @@ def refund_payment(request, order_id):
 
 
 @api_view(['GET'])
-#@require_auth
+@require_auth
 def get_receipt(request, order_id):
     employee = request.employee
     
@@ -621,11 +621,11 @@ def get_receipt(request, order_id):
             status=status.HTTP_404_NOT_FOUND
         )
     
-    # if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
-    #     return Response(
-    #         {'detail': 'Cannot access order from another business'},
-    #         status=status.HTTP_403_FORBIDDEN
-    #     )
+    if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        return Response(
+            {'detail': 'Cannot access order from another business'},
+            status=status.HTTP_403_FORBIDDEN
+        )
     
     if order.status not in ['Paid', 'Refunded', 'AwaitingRefund']:
         return Response(
@@ -695,7 +695,7 @@ def _recalculate_order_totals(order):
     order.total_due = after_discount + service_charge_amount + order.tips
 
 @api_view(['GET'])
-#@require_auth
+@require_auth
 def list_available_items(request):
     employee = request.employee
     

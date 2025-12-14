@@ -11,7 +11,7 @@ from apps.authentication.decorators import require_auth, require_min_role
 @api_view(['POST', 'GET'])
 def discounts(request):
     if request.method == 'POST':
-        #@require_min_role('manager')
+        @require_min_role('manager')
         def handle_post(req):
             serializer = DiscountSerializer(data=req.data)
 
@@ -36,7 +36,7 @@ def discounts(request):
         return handle_post(request)
 
     elif request.method == 'GET':
-        #@require_auth
+        @require_auth
         def handle_get(req):
             business_id = req.query_params.get('businessId')
             if not business_id:
@@ -143,7 +143,7 @@ def discount(request, discountId):
         return Response(status=status.HTTP_404_NOT_FOUND)
 
     if request.method == 'GET':
-        #@require_auth
+        @require_auth
         def handle_get(req):
             serializer = DiscountSerializer(discount)
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -151,7 +151,7 @@ def discount(request, discountId):
         return handle_get(request)
 
     elif request.method == 'PATCH':
-        #@require_min_role('manager')
+        @require_min_role('manager')
         def handle_patch(req):
             serializer = UpdateDiscountSerializer(
                 discount,
@@ -170,7 +170,7 @@ def discount(request, discountId):
         return handle_patch(request)
 
     elif request.method == 'DELETE':
-        #@require_min_role('manager')
+        @require_min_role('manager')
         def handle_delete(req):
             discount.delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
@@ -180,7 +180,7 @@ def discount(request, discountId):
 
 @api_view(['GET'])
 def discounts_validate(request, discountCode):
-    # @require_auth
+    @require_auth
     def handle_validate(req, code):
         # Although not in YAML specification, it makes sense that uniqueness
         # of each code would be tied to a business, rather than globally
