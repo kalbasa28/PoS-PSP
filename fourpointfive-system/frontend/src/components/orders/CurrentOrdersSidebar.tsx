@@ -139,7 +139,14 @@ const CurrentOrdersSidebar = ({
         </Button>
       </Box>
 
-      <OrderHistoryDialog open={historyOpen} onClose={() => setHistoryOpen(false)} />
+      <OrderHistoryDialog 
+        open={historyOpen} 
+        onClose={() => setHistoryOpen(false)}
+        onSelectOrder={(order) => {
+          setHistoryOpen(false);
+          if (onSelectOrder) onSelectOrder(order);
+        }}
+      />
     </Box>
   );
 };

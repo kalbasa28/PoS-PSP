@@ -43,9 +43,10 @@ import type { Order, OrderStatus } from '../../api/generated';
 interface OrderHistoryDialogProps {
   open: boolean;
   onClose: () => void;
+  onSelectOrder?: (order: Order) => void;
 }
 
-const OrderHistoryDialog = ({ open, onClose }: OrderHistoryDialogProps) => {
+const OrderHistoryDialog = ({ open, onClose, onSelectOrder }: OrderHistoryDialogProps) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'All'>('All');
@@ -156,7 +157,10 @@ const OrderHistoryDialog = ({ open, onClose }: OrderHistoryDialogProps) => {
                     borderRadius: '8px',
                     p: 2,
                     bgcolor: '#fafafa',
+                    cursor: onSelectOrder ? 'pointer' : 'default',
+                    '&:hover': onSelectOrder ? { background: '#f0f0f0' } : undefined,
                   }}
+                  onClick={onSelectOrder ? () => onSelectOrder(order) : undefined}
                 >
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="subtitle2">

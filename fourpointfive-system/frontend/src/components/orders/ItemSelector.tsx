@@ -14,11 +14,12 @@ interface ItemOption {
 interface ItemSelectorProps {
   value: ItemOption | null;
   onChange: (item: ItemOption | null) => void;
+  disabled?: boolean;
 }
 
 const PAGE_SIZE = 20;
 
-export default function ItemSelector({ value, onChange }: ItemSelectorProps) {
+export default function ItemSelector({ value, onChange, disabled }: ItemSelectorProps) {
   const [options, setOptions] = useState<ItemOption[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [loading, setLoading] = useState(false);
@@ -28,12 +29,14 @@ export default function ItemSelector({ value, onChange }: ItemSelectorProps) {
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (disabled) return;
     setOptions([]);
     setPage(0);
     setHasMore(true);
-  }, [inputValue]);
+  }, [inputValue, disabled]);
 
   useEffect(() => {
+    if (disabled) return;
     if (!hasMore && page > 0) return;
     setLoading(true);
     api.listAvailableItems({ limit: PAGE_SIZE, offset: page * PAGE_SIZE, name: inputValue })
@@ -50,7 +53,7 @@ export default function ItemSelector({ value, onChange }: ItemSelectorProps) {
         setHasMore(mapped.length === PAGE_SIZE);
       })
       .finally(() => setLoading(false));
-  }, [page, inputValue]);
+  }, [page, inputValue, disabled]);
 
   const handleScroll = (event: React.SyntheticEvent) => {
     const listboxNode = event.currentTarget;
@@ -67,19 +70,25 @@ export default function ItemSelector({ value, onChange }: ItemSelectorProps) {
   return (
     <Autocomplete
       value={value}
-      onChange={(_, newValue) => onChange(newValue)}
+      onChange={(_, newValue) => disabled ? undefined : onChange(newValue)}
       inputValue={inputValue}
-      onInputChange={(_, newInputValue) => setInputValue(newInputValue)}
-      options={options}
+      onInputChange={(_, newInputValue) => {
+        if (disabled) return;
+        setInputValue(newInputValue);
+      }}
+      options={disabled ? [] : options}
       getOptionLabel={(option) => option.product_name}
       isOptionEqualToValue={(option, v) => option.id === v.id}
-      loading={loading}
+      loading={loading && !disabled}
+      disabled={disabled}
+      openOnFocus={!disabled}
+      onOpen={disabled ? () => {} : undefined}
       renderInput={(params) => (
         <TextField {...params} label="Item name" variant="outlined" size="small" InputProps={{
           ...params.InputProps,
           endAdornment: (
             <>
-              {loading ? <CircularProgress color="inherit" size={16} /> : null}
+              {loading && !disabled ? <CircularProgress color="inherit" size={16} /> : null}
               {params.InputProps.endAdornment}
             </>
           ),

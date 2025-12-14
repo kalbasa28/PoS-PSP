@@ -5,9 +5,14 @@ import type { Order, OrderItem as OrderItemType } from '../api/generated';
 import CurrentOrdersSidebar from '../components/orders/CurrentOrdersSidebar';
 import OrderWindow from '../components/orders/OrderWindow';
 
-const OrdersPage = () => {
+
+interface OrdersPageProps {
+  selectedOrder: Order | null;
+  setSelectedOrder: (order: Order | null) => void;
+}
+
+const OrdersPage = ({ selectedOrder, setSelectedOrder }: OrdersPageProps) => {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const api = getOrderReservationManagementSystemAPI();
@@ -54,23 +59,8 @@ const OrdersPage = () => {
     }
   };
 
-  // Click-away handler
-  useEffect(() => {
-    if (!selectedOrder) return;
-    function handleClick(e: MouseEvent) {
-      const sidebar = sidebarRef.current;
-      const orderWindow = orderWindowRef.current;
-      if (!sidebar || !orderWindow) return;
-      if (
-        !sidebar.contains(e.target as Node) &&
-        !orderWindow.contains(e.target as Node)
-      ) {
-        setSelectedOrder(null);
-      }
-    }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [selectedOrder]);
+
+
 
   return (
     <Box

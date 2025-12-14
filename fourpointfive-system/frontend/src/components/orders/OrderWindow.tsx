@@ -58,17 +58,33 @@ const OrderWindow = ({
         flexDirection: 'column',
       }}
     >
-      <Typography
-        sx={{
-          textAlign: 'left',
-          fontSize: '18px',
-          margin: '4px 0 16px',
-          fontWeight: 600,
-          color: '#222',
-        }}
-      >
-        {selectedOrder ? 'Modify Order' : 'Create Order'}
-      </Typography>
+
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: '8px' }}>
+        <Typography
+          sx={{
+            textAlign: 'left',
+            fontSize: '18px',
+            fontWeight: 600,
+            color: '#222',
+          }}
+        >
+          {selectedOrder
+            ? (selectedOrder.status && selectedOrder.status !== 'Unpaid'
+                ? 'View history order'
+                : 'Modify Order')
+            : 'Create Order'}
+        </Typography>
+        {selectedOrder && (
+          <Button
+            onClick={onClearSelection}
+            size="small"
+            sx={{ minWidth: 0, padding: '2px 8px', color: '#222', fontWeight: 700, fontSize: 20, lineHeight: 1, borderRadius: '50%', ml: 1 }}
+            aria-label="Return to create order"
+          >
+            ×
+          </Button>
+        )}
+      </Box>
 
       {/* Top controls: item selector + buttons */}
 
@@ -83,7 +99,11 @@ const OrderWindow = ({
       >
         <Box sx={{ display: 'flex', flexDirection: 'row', gap: '48px', alignItems: 'start' }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <ItemSelector value={selectedItem} onChange={setSelectedItem} />
+            <ItemSelector
+              value={selectedItem}
+              onChange={setSelectedItem}
+              disabled={!!(selectedOrder && selectedOrder.status && selectedOrder.status !== 'Unpaid')}
+            />
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: '16px', width: 'fit-content', marginRight: '32px' }}>
             <TextField
@@ -239,13 +259,20 @@ const OrderWindow = ({
           border: '1px solid #aaa',
           borderRadius: '6px',
           padding: '12px',
+          display: 'flex',
+          flexDirection: 'column',
+          minHeight: 0,
+          flex: 1,
         }}
       >
-        <ItemsTable
-          items={items}
-          onEditItem={handleEditItem}
-          onDeleteItem={handleDeleteItem}
-        />
+        <Box sx={{ flex: '0 1 260px', minHeight: 100, maxHeight: 260, overflowY: 'auto', mb: 2 }}>
+          <ItemsTable
+            items={items}
+            onEditItem={handleEditItem}
+            onDeleteItem={handleDeleteItem}
+            disableActions={!!(selectedOrder && selectedOrder.status && selectedOrder.status !== 'Unpaid')}
+          />
+        </Box>
 
         <EditItemDialog
           open={editingItemIndex !== null}
@@ -264,6 +291,7 @@ const OrderWindow = ({
             alignItems: 'center',
             padding: '12px 4px 0',
             gap: '12px',
+            flexShrink: 0,
           }}
         >
           <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
@@ -291,7 +319,7 @@ const OrderWindow = ({
                 if (v === '' || isNaN(Number(v)) || Number(v) < 0) setOrderDiscount(0);
                 else if (Number(v) > 100) setOrderDiscount(100);
               }}
-              inputProps={{ min: 0, max: 100, style: { textAlign: 'right', padding: '4px 8px', height: 24 } }}
+              inputProps={{ min: 0, max: 100, style: { textAlign: 'right', padding: '4px 8px', height: 24 }, readOnly: !!(selectedOrder && selectedOrder.status && selectedOrder.status !== 'Unpaid') }}
               InputProps={{
                 disableUnderline: true,
                 sx: {
@@ -308,6 +336,7 @@ const OrderWindow = ({
                 },
               }}
               sx={{ width: 60, minHeight: 0, '.MuiFilledInput-root': { minHeight: 0, height: 32, padding: 0 } }}
+              disabled={!!(selectedOrder && selectedOrder.status && selectedOrder.status !== 'Unpaid')}
             />
             <Typography sx={{ color: '#666', fontSize: '14px' }}>%</Typography>
           </Box>
@@ -325,7 +354,10 @@ const OrderWindow = ({
                 borderRadius: '6px',
                 padding: '6px 8px',
                 fontSize: '14px',
+                pointerEvents: !!(selectedOrder && selectedOrder.status && selectedOrder.status !== 'Unpaid') ? 'none' : undefined,
+                opacity: !!(selectedOrder && selectedOrder.status && selectedOrder.status !== 'Unpaid') ? 0.5 : 1,
               }}
+              disabled={!!(selectedOrder && selectedOrder.status && selectedOrder.status !== 'Unpaid')}
             >
               <option value="">No table</option>
               <option value={1}>Table 1</option>
@@ -346,52 +378,54 @@ const OrderWindow = ({
         />
       </Box>
 
-      <Box
-        sx={{
-          marginTop: 'auto',
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: '12px',
-          paddingTop: '16px',
-        }}
-      >
-        <Button
-          onClick={handleCancelOrder}
-          disabled={loading}
+      {!(selectedOrder && selectedOrder.status && selectedOrder.status !== 'Unpaid') && (
+        <Box
           sx={{
-            border: '1px solid #aaa',
-            background: '#b0b0b0',
-            color: '#111',
-            padding: '10px 16px',
-            fontSize: '14px',
-            borderRadius: '6px',
-            textTransform: 'none',
-            '&:hover': {
-              background: '#a0a0a0',
-            },
+            marginTop: 'auto',
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: '12px',
+            paddingTop: '16px',
           }}
         >
-          {selectedOrder ? 'Cancel Order' : 'Clear'}
-        </Button>
-        <Button
-          onClick={handleCreateOrder}
-          disabled={items.length === 0 || loading || tableNumber === null}
-          sx={{
-            border: '1px solid #aaa',
-            background: items.length > 0 ? '#8a8a8a' : '#9e9e9e',
-            color: '#fff',
-            padding: '10px 16px',
-            fontSize: '14px',
-            borderRadius: '6px',
-            textTransform: 'none',
-            '&:hover': {
-              background: items.length > 0 ? '#7a7a7a' : '#9e9e9e',
-            },
-          }}
-        >
-          {loading ? <CircularProgress size={20} color="inherit" /> : selectedOrder ? 'Save Order' : 'Create Order'}
-        </Button>
-      </Box>
+          <Button
+            onClick={handleCancelOrder}
+            disabled={loading}
+            sx={{
+              border: '1px solid #aaa',
+              background: '#b0b0b0',
+              color: '#111',
+              padding: '10px 16px',
+              fontSize: '14px',
+              borderRadius: '6px',
+              textTransform: 'none',
+              '&:hover': {
+                background: '#a0a0a0',
+              },
+            }}
+          >
+            {selectedOrder ? 'Cancel Order' : 'Clear'}
+          </Button>
+          <Button
+            onClick={handleCreateOrder}
+            disabled={items.length === 0 || loading || tableNumber === null}
+            sx={{
+              border: '1px solid #aaa',
+              background: items.length > 0 ? '#8a8a8a' : '#9e9e9e',
+              color: '#fff',
+              padding: '10px 16px',
+              fontSize: '14px',
+              borderRadius: '6px',
+              textTransform: 'none',
+              '&:hover': {
+                background: items.length > 0 ? '#7a7a7a' : '#9e9e9e',
+              },
+            }}
+          >
+            {loading ? <CircularProgress size={20} color="inherit" /> : selectedOrder ? 'Save Order' : 'Create Order'}
+          </Button>
+        </Box>
+      )}
 
       <EditItemDialog
         open={editingItemIndex !== null}
