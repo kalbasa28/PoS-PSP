@@ -215,7 +215,7 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                             }
                         }}
                     >
-                     Confirm Tip
+                        Confirm Tip
                     </Button>
                 </FormControl>
 
@@ -231,33 +231,33 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                             setPaymentMethod(e.target.value as 'card' | 'cash' | 'giftcard' | 'split')
                         }
                     >
-                    <FormControlLabel
-                        value="card"
-                        control={<Radio />}
-                        label="Card"
-                        disabled={splitPayment}
-                    />
+                        <FormControlLabel
+                            value="card"
+                            control={<Radio />}
+                            label="Card"
+                            disabled={splitPayment}
+                        />
 
-                    <FormControlLabel
-                        value="cash"
-                        control={<Radio />}
-                        label="Cash"
-                        disabled={splitPayment}
-                    />
+                        <FormControlLabel
+                            value="cash"
+                            control={<Radio />}
+                            label="Cash"
+                            disabled={splitPayment}
+                        />
 
-                    <FormControlLabel
-                        value="giftcard"
-                        control={<Radio />}
-                        label="Giftcard"
-                        disabled={splitPayment}
-                    />
+                        <FormControlLabel
+                            value="giftcard"
+                            control={<Radio />}
+                            label="Giftcard"
+                            disabled={splitPayment}
+                        />
 
-                    <FormControlLabel
-                        value="split"
-                        control={<Radio />}
-                        label="Split"
-                        disabled={splitPayment}
-                    />
+                        <FormControlLabel
+                            value="split"
+                            control={<Radio />}
+                            label="Split"
+                            disabled={splitPayment}
+                        />
                     </RadioGroup>
                 </FormControl>
             </DialogContent>
