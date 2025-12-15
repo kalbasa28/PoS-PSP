@@ -35,7 +35,7 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
       );
       setTableNumber(selectedOrder.table || null);
       setOrderDiscount(selectedOrder.discount ? selectedOrder.discount.percentage : 0);
-      console.log('Selected Order Discount: ', selectedOrder.discount);
+      console.log('Selected Order: ', selectedOrder);
     } else {
       setItems([]);
       setTableNumber(null);
@@ -46,6 +46,7 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
   const [amount, setAmount] = useState<string>('1');
   const [discount, setDiscount] = useState<string>('0');
   const [discountCode, setDiscountCode] = useState<string>('');
+  const [tips, setTips] = useState<string>('0');
 
   function getAvailableForEdit(index: number) {
     const item = items[index];
@@ -124,25 +125,25 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
   };
 
   const calculateSubtotal = () => {
-    return items.reduce((sum, item) => {
-      const itemTotal = item.quantity * item.unitPrice;
-      const discountAmount = itemTotal * (item.discount / 100);
-      return sum + (itemTotal - discountAmount);
-    }, 0);
+    return Number(selectedOrder?.subtotal || 0);
   };
 
   const calculateDiscount = () => {
-    const subtotal = calculateSubtotal();
-    return subtotal * (orderDiscount / 100);
+    const discount = (Number(selectedOrder?.subtotal || 0)) * (Number(selectedOrder?.discount?.percentage || 0) / 100);
+    return discount;
   };
 
+  //TODO: Implement tax calculation based on item tax amounts
   const calculateTax = () => {
-    const afterDiscount = calculateSubtotal() - calculateDiscount();
-    return afterDiscount * 0.15;
+    return 0; // (calculateSubtotal() - calculateDiscount()) * 0.15;
   };
+
+  const calculateTips = () => {
+    return Number(selectedOrder?.tips ?? 0);
+  }
 
   const calculateTotal = () => {
-    return calculateSubtotal() - calculateDiscount() + calculateTax();
+    return Number(selectedOrder?.totalDue || 0);
   };
 
   const handleCreateOrder = async () => {
@@ -157,7 +158,6 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     try {
       setLoading(true);
       const employee = JSON.parse(localStorage.getItem('current_employee') || '{}');
-      console.log(employee);
       const createResponse = await api.createOrder({
         businessId: employee.business_id,
         table: tableNumber || undefined,
@@ -290,6 +290,25 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
       setSnackbar({ open: true, message: 'Failed to clear discount', severity: 'error' });
     }
   }
+  
+  const handleApplyTips = async () => {
+    if (!selectedOrder?.id || !tips) return;
+    
+    try {
+      await api.updateOrder(selectedOrder.id, 
+        {
+          tips: Number(tips)
+        }
+      );
+
+      setSnackbar({ open: true, message: 'Tips applied successfully', severity: 'success' });
+      onOrderUpdated();
+    } catch (error: any) {
+      console.error('Failed to apply tips:', error);
+      setSnackbar({ open: true, message: 'Failed to apply tips', severity: 'error' });
+    }
+
+  }
 
   return {
     selectedItem, setSelectedItem,
@@ -302,6 +321,7 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     amount, setAmount,
     discount, setDiscount,
     discountCode, setDiscountCode,
+    tips, setTips,
     handleAddItem,
     handleEditItem,
     handleSaveItemEdit,
@@ -309,12 +329,14 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     calculateSubtotal,
     calculateDiscount,
     calculateTax,
+    calculateTips,
     calculateTotal,
     handleCreateOrder,
     handleCancelOrder,
     handleCancel,
     handleApplyDiscount,
     handleClearDiscount,
+    handleApplyTips,
     getAvailableForEdit,
   };
 }

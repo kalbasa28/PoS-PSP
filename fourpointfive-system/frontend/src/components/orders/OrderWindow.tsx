@@ -24,13 +24,13 @@ const OrderWindow = ({
     selectedItem, setSelectedItem,
     items,
     tableNumber, setTableNumber,
-    orderDiscount, setOrderDiscount,
     loading,
     editingItemIndex, setEditingItemIndex,
     snackbar, setSnackbar,
     amount, setAmount,
     discount, setDiscount,
     discountCode, setDiscountCode,
+    tips, setTips,
     handleAddItem,
     handleEditItem,
     handleSaveItemEdit,
@@ -38,11 +38,13 @@ const OrderWindow = ({
     calculateSubtotal,
     calculateDiscount,
     calculateTax,
+    calculateTips,
     calculateTotal,
     handleCreateOrder,
     handleCancelOrder,
     handleApplyDiscount,
     handleClearDiscount,
+    handleApplyTips,
 
     getAvailableForEdit,
   } = useOrderWindowLogic(selectedOrder, onOrderCreated, onOrderUpdated, onClearSelection);
@@ -420,12 +422,99 @@ const OrderWindow = ({
           </Box>
         </Box>
 
-        <OrderSummary
-          subtotal={calculateSubtotal()}
-          discount={calculateDiscount()}
-          tax={calculateTax()}
-          total={calculateTotal()}
-        />
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'end',
+            padding: '12px 4px 0',
+            gap: '12px',
+            flexShrink: 0,
+            }}
+          >
+          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <Typography sx={{ color: '#666', fontSize: '14px' }}>
+              Tips
+            </Typography>
+
+            <TextField
+              variant="filled"
+              size="small"
+              placeholder="10.00"
+              type = "number"
+              value={tips}
+              onChange={e => setTips(e.target.value)}
+              inputProps={{ min: 0, max: 100, 
+                style: { 
+                  textAlign: 'left', 
+                  padding: '4px 8px', 
+                  height: 24 
+                }, 
+                readOnly: !!(
+                  selectedOrder && 
+                  selectedOrder.status && 
+                  selectedOrder.status !== 'Unpaid'
+                ) 
+              }}
+              InputProps={{
+                disableUnderline: true,
+                sx: {
+                  height: 32,
+                  fontSize: 14,
+                  padding: 0,
+                  background: '#f0f0f0',
+                  border: '1px solid #aaa',
+                  borderRadius: '6px',
+                  '& input': {
+                    padding: '4px 8px',
+                    height: 24,
+                  },
+                },
+              }}
+              sx={{
+                width: 80, 
+                minHeight: 0, 
+                '.MuiFilledInput-root': {
+                  minHeight: 0, 
+                  height: 32, 
+                  padding: 0 
+                } 
+              }}
+              disabled={
+                !selectedOrder || selectedOrder.status !== 'Unpaid'
+              }
+            />
+                        <Button
+              variant="contained"
+              size="small"
+              sx={{
+                height: 32,
+                minWidth: 64,
+                textTransform: 'none',
+                fontSize: 14,
+              }}
+              disabled={
+                !tips ||
+                !!(
+                  selectedOrder &&
+                  selectedOrder.status &&
+                  selectedOrder.status !== 'Unpaid'
+                ) 
+              }
+              onClick={handleApplyTips}
+            >
+              Save tips
+            </Button>
+          </Box>
+
+          <OrderSummary
+            subtotal={calculateSubtotal()}
+            discount={calculateDiscount()}
+            tax={calculateTax()}
+            tips={calculateTips()}
+            total={calculateTotal()}
+          />
+        </Box>
       </Box>
 
       {!(selectedOrder && selectedOrder.status && selectedOrder.status !== 'Unpaid') && (
