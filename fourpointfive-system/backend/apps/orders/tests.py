@@ -13,7 +13,6 @@ from .models import Order, OrderItem
 from apps.payments.models import Payment
 from apps.authentication.jwt_utils import generate_jwt_token
 
-
 class OrderTests(TestCase):
     def setUp(self):
         self.client = Client()

@@ -5,6 +5,9 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { useState } from 'react';
 import LoginPage from './pages/LoginPage';
 import OrdersPage from './pages/OrdersPage';
+import BusinessesPage from './pages/BusinessesPage';
+import BusinessPage from './pages/BusinessPage';
+
 import NavigationSidebar from './components/NavigationSidebar';
 
 const queryClient = new QueryClient({
@@ -60,6 +63,10 @@ const Dashboard = () => {
             <Typography variant="body1" sx={{ mt: 2 }}>Coming soon...</Typography>
           </Box>
         );
+      case 'business':
+        return employee?.role === 'superadmin'
+          ? <BusinessesPage />
+          : <BusinessPage />;
       default:
         return (
           <Box 

@@ -35,9 +35,9 @@ class AuthenticationTestCase(TestCase):
         self.employee.set_password("testpass123")
         self.employee.save()
         
-        self.login_url = '/auth/login'
-        self.logout_url = '/auth/logout'
-        self.me_url = '/auth/me'
+        self.login_url = '/auth/login/'
+        self.logout_url = '/auth/logout/'
+        self.me_url = '/auth/me/'
     
     def test_login_success(self):
         """Test successful login"""

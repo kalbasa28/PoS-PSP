@@ -8,7 +8,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
     phoneNumber = serializers.CharField(source='phone_number')
     employedFrom = serializers.DateField(source='employed_from')
     employedTo = serializers.DateField(source='employed_to', required=False, allow_null=True)
-    
+
     class Meta:
         model = Employee
         fields = [
@@ -27,6 +27,12 @@ class EmployeeSerializer(serializers.ModelSerializer):
         read_only_fields = ('id', 'business_id', 'employedFrom')
 
 class EmployeeCreateSerializer(serializers.ModelSerializer):
+    # business_id should not be required (unlike it is specified in the YAML) because a superadmin needs to be able to
+    # create a business that requires an employee with an owner role to be assigned to it.
+    # But how can a superadmin create an owner, if one must always belong to a business (before the business exists)?
+    # This solves that bootstrap problem.
+    business_id = serializers.UUIDField(required=False, allow_null=True)
+
     password = serializers.CharField(write_only=True)
     firstName = serializers.CharField(source='first_name')
     lastName = serializers.CharField(source='last_name')
