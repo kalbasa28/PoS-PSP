@@ -12,6 +12,6 @@ class BusinessInfo(models.Model):
     website = models.CharField(max_length=255, null=True, blank=True)
     phone_number = models.CharField(max_length=50)
     vat_code = models.CharField(max_length=100, null=True, blank=True)
-    postal_code = models.CharField(max_length=50)
+    postal_code = models.CharField(max_length=50, null=True, blank=True)
     country = models.CharField(max_length=100)
     owner_id = models.UUIDField()

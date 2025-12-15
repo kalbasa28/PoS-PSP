@@ -4,7 +4,8 @@ from django.db import models
 
 class Employee(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    business_id = models.UUIDField()
+    # Solves a bootstrap problem
+    business_id = models.UUIDField(null=True, blank=True)
     
     username = models.CharField(max_length=150, unique=True)
     password_hash = models.CharField(max_length=255)

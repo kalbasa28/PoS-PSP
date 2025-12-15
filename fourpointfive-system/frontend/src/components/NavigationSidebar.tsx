@@ -2,6 +2,7 @@ import { Box, List, ListItem, ListItemButton, ListItemText } from '@mui/material
 import ReceiptIcon from '@mui/icons-material/Receipt';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import PeopleIcon from '@mui/icons-material/People';
+import BusinessIcon from '@mui/icons-material/Business';
 
 interface NavigationSidebarProps {
   selectedView: string;
@@ -13,6 +14,7 @@ const NavigationSidebar = ({ selectedView, onSelectView }: NavigationSidebarProp
     { id: 'orders', label: 'Orders', icon: <ReceiptIcon /> },
     { id: 'reservations', label: 'Reservations', icon: <CalendarMonthIcon /> },
     { id: 'employees', label: 'Employees', icon: <PeopleIcon /> },
+    { id: 'business', label: 'Business', icon: <BusinessIcon /> },
   ];
 
   return (

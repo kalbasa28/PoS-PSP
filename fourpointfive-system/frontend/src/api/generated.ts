@@ -506,7 +506,8 @@ export interface UpdateReservationRequest {
 }
 
 export interface CreateEmployeeRequest {
-  businessId: string;
+  /** @nullable */
+  businessId?: string | null;
   username: string;
   password: string;
   firstName: string;
@@ -620,10 +621,13 @@ export interface CreateBusinessRequest {
   address: string;
   email: string;
   companyCode: string;
-  website?: string;
+  /** @nullable */
+  website?: string | null;
   phoneNumber: string;
-  vatCode?: string;
-  postalCode?: string;
+  /** @nullable */
+  vatCode?: string | null;
+  /** @nullable */
+  postalCode?: string | null;
   country: string;
   /** Employee ID who will own this business */
   ownerId: string;
@@ -633,10 +637,13 @@ export interface UpdateBusinessRequest {
   name?: string;
   address?: string;
   email?: string;
-  website?: string;
+  /** @nullable */
+  website?: string | null;
   phoneNumber?: string;
-  vatCode?: string;
-  postalCode?: string;
+  /** @nullable */
+  vatCode?: string | null;
+  /** @nullable */
+  postalCode?: string | null;
 }
 
 export interface CreateServiceChargeRequest {

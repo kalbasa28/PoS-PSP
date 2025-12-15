@@ -22,7 +22,7 @@ info:
     **Timestamps:** ISO-8601 UTC format
     
 servers:
-  - url: https://api.multidollarbusiness.com/v1
+  - url: https://api.multidollarbusiness.com/v1/
 
 security:
   - bearerAuth: []
@@ -1019,7 +1019,6 @@ components:
     CreateEmployeeRequest:
       type: object
       required:
-        - businessId
         - username
         - password
         - firstName
@@ -1032,6 +1031,7 @@ components:
         businessId:
           type: string
           format: uuid
+          nullable: true
         username:
           type: string
         password:
@@ -1283,12 +1283,15 @@ components:
           type: string
         website:
           type: string
+          nullable: true
         phoneNumber:
           type: string
         vatCode:
           type: string
+          nullable: true
         postalCode:
           type: string
+          nullable: true
         country:
           type: string
         ownerId:
@@ -1307,12 +1310,15 @@ components:
           type: string
         website:
           type: string
+          nullable: true
         phoneNumber:
           type: string
         vatCode:
           type: string
+          nullable: true
         postalCode:
           type: string
+          nullable: true
 
     CreateServiceChargeRequest:
       type: object

@@ -7,6 +7,7 @@ module.exports = {
       httpClient: "axios",
       prettier: true,
       override: {
+        addTrailingSlash: true,
         mutator: {
           path: "./src/api/orval-mutator.ts",
           name: "axiosInstance",
