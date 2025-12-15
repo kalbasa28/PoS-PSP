@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import type { Tax } from '../../api/types';
 import {
   Dialog,
   DialogTitle,
@@ -7,7 +8,9 @@ import {
   Button,
   TextField,
   Box,
+  Autocomplete,
 } from '@mui/material';
+
 
 interface LocalOrderItem {
   id?: string;
@@ -15,6 +18,7 @@ interface LocalOrderItem {
   quantity: number;
   unitPrice: number;
   discount: number;
+  appliedTaxes: Tax[];
   quantity_usable?: number;
 }
 
@@ -22,19 +26,24 @@ interface LocalOrderItem {
 interface EditItemDialogProps {
   open: boolean;
   item: LocalOrderItem | null;
+  taxes: Tax[];
   onClose: () => void;
   onSave: (updates: Partial<LocalOrderItem>) => void;
+  loadTaxes: () => void;
 }
 
-const EditItemDialog = ({ open, item, onClose, onSave }: EditItemDialogProps) => {
+const EditItemDialog = ({ open, item, taxes, onClose, onSave }: EditItemDialogProps) => {
   const [quantity, setQuantity] = useState<string>('1');
   const [discount, setDiscount] = useState<string>('0');
+  const [selectedTaxes, setSelectedTaxes] = useState<Tax[]>([]);
+
   useEffect(() => {
     if (item) {
       setQuantity(String(item.quantity ?? 1));
       setDiscount(String(item.discount ?? 0));
+      setSelectedTaxes(item.appliedTaxes || [])
     }
-  }, [item]);
+  }, [item, setSelectedTaxes]);
 
   const maxQuantity = Number.isFinite(item?.quantity_usable) && item?.quantity_usable !== undefined ? item.quantity_usable : undefined;
   const quantityValid = quantity !== '' && !isNaN(Number(quantity)) && Number(quantity) >= 1 && (maxQuantity === undefined || Number(quantity) <= maxQuantity);
@@ -45,6 +54,7 @@ const EditItemDialog = ({ open, item, onClose, onSave }: EditItemDialogProps) =>
     onSave({
       quantity: Number(quantity),
       discount: Number(discount),
+      appliedTaxes: selectedTaxes,
     });
   };
 
@@ -120,6 +130,25 @@ const EditItemDialog = ({ open, item, onClose, onSave }: EditItemDialogProps) =>
             }}
             inputProps={{ min: 0, max: 100, style: { textAlign: 'right' } }}
             fullWidth
+          />
+
+          <Autocomplete
+            multiple
+            options={taxes}
+            getOptionLabel={(option) => `${option.name} (${option.rate}%)`}
+            value={selectedTaxes}
+            onChange={(event, newValue) => setSelectedTaxes(newValue)}
+            renderInput={(params) => (
+              <TextField {...params} variant="filled" size="small" label="Applied Taxes" />
+            )}
+            slotProps={{
+              chip: {
+                sx: {
+                  fontSize: 12,
+                  backgroundColor: '#e0e0e0',
+                },
+              },
+            }}
           />
         </Box>
       </DialogContent>

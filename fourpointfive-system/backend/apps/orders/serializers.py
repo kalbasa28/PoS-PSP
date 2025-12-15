@@ -95,7 +95,10 @@ class AddOrderItemSerializer(serializers.Serializer):
 class UpdateOrderItemSerializer(serializers.Serializer):
     quantity = serializers.IntegerField(min_value=1, required=False)
     discountCode = serializers.CharField(required=False, allow_null=True, allow_blank=True)
-
+    appliedTaxes = serializers.ListField(
+        child=serializers.DictField(), 
+        required=False
+    )
 
 class CreatePaymentSerializer(serializers.Serializer):
     amount = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.01'))

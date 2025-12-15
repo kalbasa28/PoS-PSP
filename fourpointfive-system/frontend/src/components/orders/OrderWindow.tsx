@@ -24,13 +24,14 @@ const OrderWindow = ({
     selectedItem, setSelectedItem,
     items,
     tableNumber, setTableNumber,
-    orderDiscount, setOrderDiscount,
     loading,
     editingItemIndex, setEditingItemIndex,
+    loadTaxes,
     snackbar, setSnackbar,
     amount, setAmount,
     discount, setDiscount,
     discountCode, setDiscountCode,
+    taxes,
     handleAddItem,
     handleEditItem,
     handleSaveItemEdit,
@@ -285,6 +286,8 @@ const OrderWindow = ({
           } : null}
           onClose={() => setEditingItemIndex(null)}
           onSave={handleSaveItemEdit}
+          loadTaxes={loadTaxes}
+          taxes={taxes}
         />
 
         <Box
@@ -476,13 +479,6 @@ const OrderWindow = ({
           </Button>
         </Box>
       )}
-
-      <EditItemDialog
-        open={editingItemIndex !== null}
-        item={editingItemIndex !== null ? items[editingItemIndex] : null}
-        onClose={() => setEditingItemIndex(null)}
-        onSave={handleSaveItemEdit}
-      />
 
       <Snackbar
         open={snackbar.open}

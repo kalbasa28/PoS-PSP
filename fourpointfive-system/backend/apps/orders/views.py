@@ -35,7 +35,7 @@ def orders(request):
         data = serializer.validated_data
         employee = request.employee
         
-        if employee.role != 'superadmin' and str(employee.business_id) != str(data['business_id']):
+        if employee.role != 'superadmin' and str(employee.business_id) != str(data['businessId']):
             return Response(
                 {'detail': 'Cannot create order for another business'},
                 status=status.HTTP_403_FORBIDDEN
@@ -46,7 +46,7 @@ def orders(request):
             try:
                 discount = Discount.objects.get(
                     discount_code=data['discountCode'],
-                    business_id=data['business_id'],
+                    business_id=data['businessId'],
                     scope='order'
                 )
                 if discount.expiration and discount.expiration < timezone.now():
@@ -82,7 +82,7 @@ def orders(request):
         if employee.role != 'superadmin':
             queryset = queryset.filter(business_id=employee.business_id)
         
-        business_id = request.query_params.get('business_id')
+        business_id = request.query_params.get('businessId')
         if business_id:
             queryset = queryset.filter(business_id=business_id)
         
@@ -403,6 +403,8 @@ def order_item_detail(request, order_id, item_id):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
         data = serializer.validated_data
+
+        print("PATCH DATA: ", data)
         
         with transaction.atomic():
             if 'quantity' in data:
@@ -442,6 +444,11 @@ def order_item_detail(request, order_id, item_id):
                         )
                 else:
                     order_item.discount = None
+
+            if 'appliedTaxes' in data:
+                tax_ids = [t['id'] for t in data['appliedTaxes']]
+                taxes = Tax.objects.filter(id__in=tax_ids, business_id=order.business_id)
+                order_item.applied_taxes.set(taxes)
             
             _recalculate_item_totals(order_item)
             order_item.save()
@@ -701,7 +708,7 @@ def list_available_items(request):
     
     queryset = ItemInventory.objects.filter(quantity_usable__gt=0)
 
-    business_id = request.query_params.get('business_id')
+    business_id = request.query_params.get('businessId')
     if business_id:
         pass  # Add business filtering if needed
 

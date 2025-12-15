@@ -8,6 +8,7 @@ interface LocalOrderItem {
   quantity: number;
   unitPrice: number;
   discount: number;
+  appliedTaxes: Object[];
 }
 
 interface ItemsTableProps {
@@ -80,6 +81,7 @@ const ItemsTable = ({ items, onEditItem, onDeleteItem, disableActions }: ItemsTa
             >
               Discount
             </th>
+            
             <th
               style={{
                 padding: '10px 12px',
