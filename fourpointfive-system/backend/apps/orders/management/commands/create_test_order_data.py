@@ -41,7 +41,7 @@ class Command(BaseCommand):
             discount=random.choice(discounts) if discounts else None,
             table=5,
             location="Test Location",
-            tips=Decimal("5.00"),
+            tips=Decimal("5.55"),
             service_charge=Decimal("2.50"),
             service_charge_config=random.choice(service_configs) if service_configs else None,
             subtotal=Decimal("0.00"),

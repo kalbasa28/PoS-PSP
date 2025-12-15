@@ -35,7 +35,6 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
       );
       setTableNumber(selectedOrder.table || null);
       setOrderDiscount(selectedOrder.discount ? selectedOrder.discount.percentage : 0);
-      console.log('Selected Order: ', selectedOrder);
     } else {
       setItems([]);
       setTableNumber(null);
