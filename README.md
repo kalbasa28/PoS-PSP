@@ -26,10 +26,21 @@ For the similar reason, the tax field was also added to the item_inventory table
 There was a minor inconsistency in naming conventions within the OpenAPI file. Most fields use camelCase, but some parameters and properties were defined using snake_case.
 For consistency and because the field is used on the frontend, business_id was standardized to businessId.
 
-
 ### 4. Modified the payment window
 
 The data displayed in the payment window was well thought out, we just reframed a bit differently, to match the theme of the whole interface.
+
+### 5. Business creation bootstrap problem
+
+To create a business, an owner id is required to be passed to the API. However, to create an owner, an employee (with an owner role) must be created with an id of an existing business. We have resolved this by allowing creation of an owner without a business id and assigning one to the owner when creating a business.
+
+### 6. Discount codes
+
+It was also not explicitly specified whether the business discount codes should be globally unique (only one code for all businesses) or not. We have decided to implement discount codes as locally unique.
+
+### 7. Missing HTTP responses
+
+Some HTTP responses (mostly 400 or 404) were not explicitly defined in the API specification. In these cases, we added the missing responses to the implementation to accurately reflect real behavior and ensure correct error handling.
 
 ## What could have been done better?
 
@@ -37,15 +48,19 @@ The data displayed in the payment window was well thought out, we just reframed 
 
 The inventory management flow was not described or specified in the design document. Some assumptions and implementation decisions were therefore required to support basic inventory operations.
 
-### 2. API versioning
+### 2. Business info management flow
+
+While the business endpoints were specified, the wireframe and flow were not defined. As with the inventory management flow, some assumptions and implementation decisions were required.
+
+### 3. API versioning
 
 API versioning was not specified in the design. While not a flaw, adding versioning would be a valuable improvement to support future changes in a backward-compatible way.
 
-### 3. Order payment flow
+### 4. Order payment flow
 
 Instead of having to navigate Modify Order → Payment, we took liberty to simplify and add different section to instantly proceed to payment, this is more intuitive and requires less clicks.
 
-### 4. Changed the Tip managment
+### 5. Changed the Tip managment
 
 Made the “Tip” section more noticeable and added default percentages to provide a quick selection to encourage clients to leave a tip.
 
