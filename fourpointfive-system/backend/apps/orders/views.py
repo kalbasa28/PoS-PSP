@@ -35,18 +35,18 @@ def orders(request):
         data = serializer.validated_data
         employee = request.employee
         
-        if employee.role != 'superadmin' and str(employee.business_id) != str(data['business_id']):
+        if employee.role != 'superadmin' and str(employee.business_id) != str(data['businessId']):
             return Response(
                 {'detail': 'Cannot create order for another business'},
                 status=status.HTTP_403_FORBIDDEN
             )
-        
+
         discount = None
         if data.get('discountCode'):
             try:
                 discount = Discount.objects.get(
                     discount_code=data['discountCode'],
-                    business_id=data['business_id'],
+                    business_id=data['businessId'],
                     scope='order'
                 )
                 if discount.expiration and discount.expiration < timezone.now():
