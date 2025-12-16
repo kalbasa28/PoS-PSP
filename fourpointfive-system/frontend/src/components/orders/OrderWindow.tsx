@@ -29,7 +29,6 @@ const OrderWindow = ({
     loadTaxes,
     snackbar, setSnackbar,
     amount, setAmount,
-    discount, setDiscount,
     discountCode, setDiscountCode,
     taxes,
     handleAddItem,
@@ -40,6 +39,7 @@ const OrderWindow = ({
     calculateDiscount,
     calculateTax,
     calculateTotal,
+    calculateTotalPaid,
     handleCreateOrder,
     handleCancelOrder,
     handleApplyDiscount,
@@ -167,61 +167,6 @@ const OrderWindow = ({
               }}
               disabled={!selectedItem}
             />
-            <TextField
-              type="number"
-              variant="filled"
-              size="small"
-              value={discount}
-              onChange={e => {
-                let v = e.target.value;
-                if (v.length > 1 && v.startsWith('0')) v = v.replace(/^0+/, '');
-                // Clamp to 100
-                if (v !== '' && !isNaN(Number(v))) {
-                  let n = Number(v);
-                  if (n < 0) n = 0;
-                  if (n > 100) n = 100;
-                  v = String(n);
-                }
-                setDiscount(v);
-              }}
-              onBlur={() => {
-                if (discount === '' || isNaN(Number(discount)) || Number(discount) < 0) setDiscount('0');
-                else if (Number(discount) > 100) setDiscount('100');
-              }}
-              inputProps={{ min: 0, max: 100, style: { textAlign: 'right' } }}
-              InputProps={{
-                startAdornment: (
-                  <span style={{ fontSize: 14, color: '#222', marginRight: 8, display: 'flex', alignItems: 'center', height: '100%' }}>Discount</span>
-                ),
-                style: { display: 'flex', alignItems: 'center', height: 40 }
-              }}
-              sx={{
-                width: 130,
-                background: '#b0b0b0',
-                borderRadius: '6px',
-                '& .MuiFilledInput-root': {
-                  background: '#b0b0b0',
-                  borderRadius: '6px',
-                  border: '1px solid #aaa',
-                  color: '#111',
-                  fontSize: 14,
-                  display: 'flex',
-                  alignItems: 'center',
-                  minHeight: 40,
-                },
-                '& .MuiFilledInput-input': {
-                  display: 'flex',
-                  alignItems: 'center',
-                  height: 40,
-                  padding: 0,
-                  textAlign: 'left',
-                },
-                '& .MuiFilledInput-root.Mui-focused': {
-                  background: '#a0a0a0',
-                },
-              }}
-              disabled={!selectedItem}
-            />
           </Box>
         </Box>
         <Box sx={{ display: 'flex', justifyContent: 'center', padding: '16px 0 0' }}>
@@ -232,11 +177,7 @@ const OrderWindow = ({
               amount === '' ||
               isNaN(Number(amount)) ||
               Number(amount) < 1 ||
-              (selectedItem && Number(amount) > selectedItem.quantity_usable) ||
-              discount === '' ||
-              isNaN(Number(discount)) ||
-              Number(discount) < 0 ||
-              Number(discount) > 100
+              (selectedItem && Number(amount) > selectedItem.quantity_usable)
             }
             sx={{
               border: '1px solid #c4c4c4',
@@ -300,7 +241,11 @@ const OrderWindow = ({
             flexShrink: 0,
           }}
         >
-          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+          <Box sx={{ 
+            display: 'inline-flex', 
+            alignItems: 'center', 
+            gap: '8px',
+            visibility: selectedOrder ? 'visible' : 'hidden'}}>
             <Typography sx={{ color: '#666', fontSize: '14px' }}>
               Discount code
             </Typography>
@@ -393,8 +338,7 @@ const OrderWindow = ({
               Clear
             </Button>
           </Box>
-
-          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '8px'}}>
             <Typography sx={{ color: '#666', fontSize: '14px' }}>
               Table nr.
             </Typography>
@@ -427,6 +371,7 @@ const OrderWindow = ({
           subtotal={calculateSubtotal()}
           discount={calculateDiscount()}
           tax={calculateTax()}
+          paid={calculateTotalPaid()}
           total={calculateTotal()}
         />
       </Box>
