@@ -203,10 +203,6 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                             <Typography variant="body2" color="text.secondary">Tip</Typography>
                             <Typography variant="body2">${confirmedTip.toFixed(2)}</Typography>
                         </Box>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <Typography variant="body2" color="text.secondary">Paid</Typography>
-                            <Typography variant="body2">${localPaid.toFixed(2)}</Typography>
-                        </Box>
                         <Divider />
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
                             <Typography variant="h6" fontWeight={700}>Total Due</Typography>
