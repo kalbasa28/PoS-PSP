@@ -18,7 +18,7 @@ import { useState } from 'react';
 import { Box, Typography, Button, CircularProgress } from '@mui/material';
 import type { Order } from '../../api/generated';
 import OrderHistoryDialog from './OrderHistoryDialog';
-
+import PaymentDialog from './PaymentDialog';
 interface CurrentOrdersSidebarProps {
   orders: Order[];
   selectedOrder: Order | null;
@@ -33,7 +33,8 @@ const CurrentOrdersSidebar = ({
   loading,
 }: CurrentOrdersSidebarProps) => {
   const [historyOpen, setHistoryOpen] = useState(false);
-
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [paymentOrder, setPaymentOrder] = useState<Order | null>(null);
   return (
     <Box
       sx={{
@@ -106,6 +107,26 @@ const CurrentOrdersSidebar = ({
                   >
                     Modify Order
                   </Button>
+                  <Button
+                    onClick={() => {
+                      setPaymentOrder(order);
+                      setPaymentOpen(true);
+                    }}
+                    sx={{
+                      padding: '6px 10px',
+                      fontSize: '13px',
+                      border: '1px solid #aaa',
+                      background: '#b0b0b0',
+                      color: '#111',
+                      borderRadius: '6px',
+                      textTransform: 'none',
+                      '&:hover': {
+                        background: '#a0a0a0',
+                      },
+                    }}
+                  >
+                    Payment
+                  </Button>
                 </Box>
               );
             })}
@@ -146,6 +167,11 @@ const CurrentOrdersSidebar = ({
           setHistoryOpen(false);
           if (onSelectOrder) onSelectOrder(order);
         }}
+      />
+      <PaymentDialog
+        open={paymentOpen}
+        order={paymentOrder}
+        onClose={() => setPaymentOpen(false)}
       />
     </Box>
   );
