@@ -40,7 +40,7 @@ def orders(request):
                 {'detail': 'Cannot create order for another business'},
                 status=status.HTTP_403_FORBIDDEN
             )
-        
+
         discount = None
         if data.get('discountCode'):
             try:
