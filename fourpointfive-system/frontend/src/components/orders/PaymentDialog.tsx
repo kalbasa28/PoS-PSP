@@ -17,6 +17,7 @@ import {
     calculateSubtotalFromOrder,
     calculateDiscountFromOrder,
     calculateTaxFromOrder,
+    calculateTotalFromOrder
 } from '../../utils/orderCalculations';
 import { getOrderReservationManagementSystemAPI, PaymentMethod } from '../../api/generated';
 import { useNavigate } from 'react-router-dom';
@@ -273,12 +274,12 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                         setShowGiftcard(false);
 
                         if (paymentMethod === 'card') {
-                            handlePayment(totalDue - tax, PaymentMethod.PaymentCard);
+                            handlePayment(calculateTotalFromOrder(order), PaymentMethod.PaymentCard);
                         } else if (paymentMethod === 'cash') {
-                            handlePayment(totalDue - tax, PaymentMethod.Cash);      // <--- treat cash same as card for now
+                            handlePayment(calculateTotalFromOrder(order), PaymentMethod.Cash);      // <--- treat cash same as card for now
                         } else if (paymentMethod === 'giftcard') {
                             setShowGiftcard(true);
-                            handleGiftCardPayment(totalDue - tax);
+                            handleGiftCardPayment(calculateTotalFromOrder(order));
                         } else if (paymentMethod === 'split') {
                             setShowSplit(true);
                             setSplitPayment(true);

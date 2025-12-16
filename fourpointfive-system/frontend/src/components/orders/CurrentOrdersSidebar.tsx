@@ -1,19 +1,5 @@
-// Helper to calculate total with tax (same as OrderWindow)
-function calculateOrderTotal(order: Order): string {
-  const items = order.orderItems || [];
-  // Use lineTotal if present, else fallback to quantity * unitPrice
-  const subtotal = items.reduce((sum, item) => {
-    if (typeof item.lineTotal === 'number') {
-      return sum + item.lineTotal;
-    }
-    return sum + (item.quantity || 0) * (item.unitPrice || 0);
-  }, 0);
-  // If you have order-level discount, apply here (not shown in this snippet)
-  // For now, just apply 15% tax as in OrderWindow
-  const tax = subtotal * 0.15;
-  const total = subtotal + tax;
-  return total.toFixed(2);
-}
+import { calculateTotalFromOrder } from '../../utils/orderCalculations';
+
 import { useState } from 'react';
 import { Box, Typography, Button, CircularProgress } from '@mui/material';
 import type { Order } from '../../api/generated';
@@ -69,7 +55,7 @@ const CurrentOrdersSidebar = ({
           <>
             {orders.map((order) => {
               const itemCount = order.orderItems?.reduce((sum, item) => sum + (item.quantity || 0), 0) || 0;
-              const total = calculateOrderTotal(order);
+              const total = calculateTotalFromOrder(order).toFixed(2);
               const tableInfo = order.table ? `Table ${order.table}` : 'No table';
               const isSelected = selectedOrder?.id === order.id;
 

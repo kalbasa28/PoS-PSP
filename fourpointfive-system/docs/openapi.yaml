@@ -903,6 +903,10 @@ components:
         discountCode:
           type: string
           nullable: true
+        appliedTaxes:
+          type: array
+          items:
+            $ref: '#components/schemas/Tax'
 
     CreatePaymentRequest:
       type: object

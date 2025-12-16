@@ -82,7 +82,7 @@ def orders(request):
         if employee.role != 'superadmin':
             queryset = queryset.filter(business_id=employee.business_id)
         
-        business_id = request.query_params.get('business_id')
+        business_id = request.query_params.get('businessId')
         if business_id:
             queryset = queryset.filter(business_id=business_id)
         
@@ -403,6 +403,8 @@ def order_item_detail(request, order_id, item_id):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
         data = serializer.validated_data
+
+        print("PATCH DATA: ", data)
         
         with transaction.atomic():
             if 'quantity' in data:
@@ -442,6 +444,11 @@ def order_item_detail(request, order_id, item_id):
                         )
                 else:
                     order_item.discount = None
+
+            if 'appliedTaxes' in data:
+                tax_ids = [t['id'] for t in data['appliedTaxes']]
+                taxes = Tax.objects.filter(id__in=tax_ids, business_id=order.business_id)
+                order_item.applied_taxes.set(taxes)
             
             _recalculate_item_totals(order_item)
             order_item.save()
@@ -701,7 +708,7 @@ def list_available_items(request):
     
     queryset = ItemInventory.objects.filter(quantity_usable__gt=0)
 
-    business_id = request.query_params.get('business_id')
+    business_id = request.query_params.get('businessId')
     if business_id:
         pass  # Add business filtering if needed
 

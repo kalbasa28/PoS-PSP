@@ -16,6 +16,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
     taxTotal = serializers.DecimalField(source='tax_total', max_digits=10, decimal_places=2)
     lineTotal = serializers.DecimalField(source='line_total', max_digits=10, decimal_places=2)
     itemVar = serializers.PrimaryKeyRelatedField(source='item_var', queryset=ItemVariation.objects.all(), allow_null=True, required=False)
+    discount = DiscountSerializer(read_only=True)
 
     class Meta:
         model = OrderItem
@@ -95,7 +96,10 @@ class AddOrderItemSerializer(serializers.Serializer):
 class UpdateOrderItemSerializer(serializers.Serializer):
     quantity = serializers.IntegerField(min_value=1, required=False)
     discountCode = serializers.CharField(required=False, allow_null=True, allow_blank=True)
-
+    appliedTaxes = serializers.ListField(
+        child=serializers.DictField(), 
+        required=False
+    )
 
 class CreatePaymentSerializer(serializers.Serializer):
     amount = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.01'))

@@ -1,3 +1,4 @@
+import type { Tax } from '../../api/generated';
 import { Box, IconButton } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import CloseIcon from '@mui/icons-material/Close';
@@ -7,7 +8,9 @@ interface LocalOrderItem {
   productName: string;
   quantity: number;
   unitPrice: number;
-  discount: number;
+  discountCode: string;
+  appliedTaxes: Tax[];
+  lineTotal: number;
 }
 
 interface ItemsTableProps {
@@ -16,6 +19,16 @@ interface ItemsTableProps {
   onDeleteItem: (index: number) => void;
   disableActions?: boolean;
 }
+
+const getTaxPercentage = (taxes: Tax[]) =>
+{
+  let totalTaxPercentage = 0;
+  taxes.forEach(tax => {
+    totalTaxPercentage += Number(tax.rate);
+  });
+  return totalTaxPercentage;
+}
+
 
 const ItemsTable = ({ items, onEditItem, onDeleteItem, disableActions }: ItemsTableProps) => {
   return (
@@ -67,7 +80,7 @@ const ItemsTable = ({ items, onEditItem, onDeleteItem, disableActions }: ItemsTa
                 width: '14%',
               }}
             >
-              Price
+              Unit price
             </th>
             <th
               style={{
@@ -79,6 +92,28 @@ const ItemsTable = ({ items, onEditItem, onDeleteItem, disableActions }: ItemsTa
               }}
             >
               Discount
+            </th>
+            <th
+              style={{
+                padding: '10px 12px',
+                textAlign: 'left',
+                color: '#666',
+                fontWeight: 600,
+                width: '10%',
+              }}
+            >
+              Tax %
+            </th>
+            <th
+              style={{
+                padding: '10px 12px',
+                textAlign: 'left',
+                color: '#666',
+                fontWeight: 600,
+                width: '10%',
+              }}
+            >
+              Line total
             </th>
             <th
               style={{
@@ -110,7 +145,13 @@ const ItemsTable = ({ items, onEditItem, onDeleteItem, disableActions }: ItemsTa
                   : '0.00'}
               </td>
               <td style={{ padding: '10px 12px', color: '#222' }}>
-                {item.discount}
+                {item.discountCode}
+              </td>
+              <td style={{ padding: '10px 12px', color: '#222' }}>
+                {getTaxPercentage(item.appliedTaxes).toFixed(2)}%
+              </td>
+              <td style={{ padding: '10px 12px', color: '#222' }}>
+                {item.lineTotal}
               </td>
               <td style={{ padding: '10px 12px' }}>
                 <Box sx={{ display: 'flex', gap: '8px' }}>

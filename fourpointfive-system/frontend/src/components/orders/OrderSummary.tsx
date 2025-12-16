@@ -4,10 +4,11 @@ interface OrderSummaryProps {
   subtotal: number;
   discount: number;
   tax: number;
+  paid: number;
   total: number;
 }
 
-const OrderSummary = ({ subtotal, discount, tax, total }: OrderSummaryProps) => {
+const OrderSummary = ({ subtotal, discount, tax, paid, total }: OrderSummaryProps) => {
   return (
     <Box
       sx={{
@@ -53,6 +54,19 @@ const OrderSummary = ({ subtotal, discount, tax, total }: OrderSummaryProps) => 
         <Typography sx={{ fontSize: '14px' }}>Tax:</Typography>
         <Typography sx={{ fontSize: '14px' }}>{tax.toFixed(2)}</Typography>
       </Box>
+      {paid > 0 && (
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            padding: '4px 0',
+            color: '#222',
+          }}
+        >
+          <Typography sx={{ fontSize: '14px' }}>Paid:</Typography>
+          <Typography sx={{ fontSize: '14px' }}>-{paid.toFixed(2)}</Typography>
+        </Box>
+      )}
       <Box
         sx={{
           display: 'flex',

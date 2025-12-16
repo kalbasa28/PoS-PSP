@@ -26,9 +26,9 @@ def taxes(request):
     elif request.method == 'GET':
         @require_auth
         def handle_get(req):
-            business_id = req.query_params.get('business_id')
+            business_id = req.query_params.get('businessId')
             if not business_id:
-                return Response({"detail": "business_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({"detail": "businessId is required"}, status=status.HTTP_400_BAD_REQUEST)
             try:
                 uuid.UUID(business_id)
             except ValueError:
