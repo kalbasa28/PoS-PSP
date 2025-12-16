@@ -42,6 +42,10 @@ It was also not explicitly specified whether the business discount codes should 
 
 Some HTTP responses (mostly 400 or 404) were not explicitly defined in the API specification. In these cases, we added the missing responses to the implementation to accurately reflect real behavior and ensure correct error handling.
 
+### 8. Optional non-nullable API fields
+
+In the API specification, some fields were not listed as required but were also not marked as nullable (e.g. website, vatCode, postalCode). To resolve inconsistency, we updated these fields to be nullable where appropriate.
+
 ## What could have been done better?
 
 ### 1. Inventory management flow
