@@ -37,6 +37,7 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
           lineTotal: item.lineTotal || 0
         }))
       );
+      console.log("Selected order: ", selectedOrder);
       setTableNumber(selectedOrder.table || null);
       setOrderDiscount(selectedOrder.discount ? selectedOrder.discount.percentage : 0);
     } else {

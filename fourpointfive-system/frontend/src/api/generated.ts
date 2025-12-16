@@ -680,6 +680,26 @@ export type LimitParamParameter = number;
  */
 export type OffsetParamParameter = number;
 
+export type CreatePaymentIntentBody = {
+  /** Amount to charge in the smallest currency unit (e.g., cents for USD) */
+  amount: number;
+  /** 3-letter ISO currency code */
+  currency?: string;
+};
+
+export type CreatePaymentIntent200 = {
+  /** The client secret for the PaymentIntent */
+  clientSecret?: string;
+};
+
+export type CreatePaymentIntent400 = {
+  error?: string;
+};
+
+export type CreatePaymentIntent500 = {
+  error?: string;
+};
+
 export type ListAvailableItemsParams = {
   /**
    * Number of items to return
@@ -1051,6 +1071,25 @@ export type ValidateDiscountParams = {
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 export const getOrderReservationManagementSystemAPI = () => {
+  /**
+   * Creates a PaymentIntent for one-time payments and returns the client secret to complete payment on the frontend.
+   * @summary Create a Stripe PaymentIntent
+   */
+  const createPaymentIntent = (
+    createPaymentIntentBody: CreatePaymentIntentBody,
+    options?: SecondParameter<typeof axiosInstance<CreatePaymentIntent200>>,
+  ) => {
+    return axiosInstance<CreatePaymentIntent200>(
+      {
+        url: `/create-payment-intent/`,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        data: createPaymentIntentBody,
+      },
+      options,
+    );
+  };
+
   /**
    * @summary Login and get JWT token
    */
@@ -1791,6 +1830,7 @@ Discounts can be order-level or item-level (specific products).
   };
 
   return {
+    createPaymentIntent,
     login,
     logout,
     getCurrentEmployee,
@@ -1835,6 +1875,15 @@ Discounts can be order-level or item-level (specific products).
     validateDiscount,
   };
 };
+export type CreatePaymentIntentResult = NonNullable<
+  Awaited<
+    ReturnType<
+      ReturnType<
+        typeof getOrderReservationManagementSystemAPI
+      >["createPaymentIntent"]
+    >
+  >
+>;
 export type LoginResult = NonNullable<
   Awaited<
     ReturnType<

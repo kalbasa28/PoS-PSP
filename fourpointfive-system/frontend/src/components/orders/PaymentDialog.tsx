@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { loadStripe } from "@stripe/stripe-js";
 import {
     Dialog,
     DialogTitle,
@@ -21,12 +22,16 @@ import {
 } from '../../utils/orderCalculations';
 import { getOrderReservationManagementSystemAPI, PaymentMethod } from '../../api/generated';
 import { useNavigate } from 'react-router-dom';
+import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 
 interface PaymentDialogProps {
     open: boolean;
     order: Order | null;
     onClose: () => void;
 }
+
+const stripePromise = loadStripe(""); // PUBLIC KEY
+
 
 const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
     const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash' | 'giftcard' | 'split'>('card');
@@ -43,6 +48,8 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
     const [splitAmount, setSplitAmount] = useState('');
     const [splitMethod, setSplitMethod] = useState<'card' | 'cash'>('card');
     const [localPaid, setLocalPaid] = useState<number>(0);
+    const [clientSecret, setClientSecret] = useState<string | null>(null);
+
     const api = getOrderReservationManagementSystemAPI();
     const navigate = useNavigate();
     const subtotal = calculateSubtotalFromOrder(order);
@@ -62,12 +69,30 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
         setShowSplit(paymentMethod === 'split');
         setShowGiftcard(paymentMethod === 'giftcard');
     }, [paymentMethod]);
+
     useEffect(() => {
         if (order) {
             setLocalPaid(Number(order.totalPaid ?? 0));
             setConfirmedTip(Number(order.tips ?? 0));
         }
     }, [order, open]);
+
+    useEffect(() => {
+        const setupPaymentIntent = async () => {
+            if (!order) return;
+            try {
+                const amountInCents = Math.round(calculateTotalFromOrder(order) * 100);
+                const resp = await api.createPaymentIntent({ amount: amountInCents, currency: 'eur' });
+                if (resp.data.clientSecret !== undefined)
+                    setClientSecret(resp.data.clientSecret);
+            } catch (err) {
+                console.error("Failed to create PaymentIntent:", err);
+            }
+        };
+
+        setupPaymentIntent();
+    }, [order, confirmedTip]);
+
 
 
     const handlePayment = async (toBePaid: number, paymentMethodPassed: PaymentMethod) => {
@@ -159,10 +184,10 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                     </div>
 
                     <span>Added tip</span>
-                    <span>{confirmedTip.toFixed(2)}$</span>
+                    <span>{Number(order?.tips || 0).toFixed(2)}$</span>
 
                     <span>Already paid</span>
-                    <span>{localPaid.toFixed(2)}$</span>
+                    <span>{Number(order?.totalPaid || 0).toFixed(2)}$</span>
 
                     <strong>Remaining</strong>
                     <strong>
@@ -261,35 +286,52 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                         />
                     </RadioGroup>
                 </FormControl>
+
+                {clientSecret && paymentMethod === 'card' && (
+                    <Elements 
+                    key={clientSecret}
+                    stripe={stripePromise} 
+                    options={{ clientSecret }}>
+                        <PaymentCardForm
+                            order={order}
+                            loadingPayment={loadingPayment}
+                            setLoadingPayment={setLoadingPayment}
+                            onSuccess={() => setShowSuccessPopup(true)}
+                            onFail={(msg) => alert(msg)}
+                            onClose={onClose}
+                            api={api}
+                        />
+                    </Elements>
+                )}
             </DialogContent>
 
-            <DialogActions>
-                <Button onClick={onClose}>Close</Button>
-                <Button
-                    variant="contained"
-                    color="primary"
-                    disabled={loadingPayment}
-                    onClick={() => {
-                        setShowSplit(false);
-                        setShowGiftcard(false);
+            {paymentMethod !== 'card' &&(
+                <DialogActions>
+                    <Button onClick={onClose}>Close</Button>
+                    <Button
+                        variant="contained"
+                        color="primary"
+                        disabled={loadingPayment}
+                        onClick={() => {
+                            setShowSplit(false);
+                            setShowGiftcard(false);
 
-                        if (paymentMethod === 'card') {
-                            handlePayment(calculateTotalFromOrder(order), PaymentMethod.PaymentCard);
-                        } else if (paymentMethod === 'cash') {
-                            handlePayment(calculateTotalFromOrder(order), PaymentMethod.Cash);      // <--- treat cash same as card for now
-                        } else if (paymentMethod === 'giftcard') {
-                            setShowGiftcard(true);
-                            handleGiftCardPayment(calculateTotalFromOrder(order));
-                        } else if (paymentMethod === 'split') {
-                            setShowSplit(true);
-                            setSplitPayment(true);
-                            handleSplitPayment();
-                        }
-                    }}
-                >
-                    {loadingPayment ? 'Processing...' : 'Confirm Payment'}
-                </Button>
-            </DialogActions>
+                            if (paymentMethod === 'cash') {
+                                handlePayment(calculateTotalFromOrder(order), PaymentMethod.Cash);      // <--- treat cash same as card for now
+                            } else if (paymentMethod === 'giftcard') {
+                                setShowGiftcard(true);
+                                handleGiftCardPayment(calculateTotalFromOrder(order));
+                            } else if (paymentMethod === 'split') {
+                                setShowSplit(true);
+                                setSplitPayment(true);
+                                handleSplitPayment();
+                            }
+                        }}
+                    >
+                        {loadingPayment ? 'Processing...' : 'Confirm Payment'}
+                    </Button>
+                </DialogActions>
+            )}
 
             {showGiftcard && (
                 <DialogContent>
@@ -348,16 +390,6 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                         color="primary"
                         onClick={() => {
                             setShowSuccessPopup(false);
-                        }}
-                        disabled={Number((totalDue - tax - localPaid).toFixed(2)) === 0}
-                    >
-                        Back
-                    </Button>
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        onClick={() => {
-                            setShowSuccessPopup(false);
                             navigate('/orders');                // <--- epic fail, doesnt work
                         }}
                     >
@@ -391,6 +423,91 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                 </DialogActions>
             </Dialog>
         </Dialog>
+    );
+};
+
+interface PaymentCardFormProps {
+    order: Order | null;
+    loadingPayment: boolean;
+    setLoadingPayment: (v: boolean) => void;
+    onSuccess: () => void;
+    onFail: (message: string) => void;
+    onClose: () => void;
+    api: ReturnType<typeof getOrderReservationManagementSystemAPI>;
+}
+
+const PaymentCardForm = ({
+    order,
+    loadingPayment,
+    setLoadingPayment,
+    onSuccess,
+    onFail,
+    onClose,
+    api,
+}: PaymentCardFormProps) => {
+    const stripe = useStripe();
+    const elements = useElements();
+
+    const handleCardPayment = async () => {
+        if (!stripe || !elements || !order) return;
+
+        setLoadingPayment(true);
+
+        try {
+            const { error, paymentIntent } = await stripe.confirmPayment({
+                elements,
+                redirect: 'if_required',
+            });
+
+            if (error) {
+                onFail(error.message ?? 'Payment failed');
+                return;
+            }
+            console.log("STRIPE TOTAL: ", calculateTotalFromOrder(order));
+            if (paymentIntent?.status === 'succeeded') {
+                await api.createPayment(order.id!, {
+                    amount: calculateTotalFromOrder(order),
+                    paymentMethod: PaymentMethod.PaymentCard,
+                    currency: 'EUR',
+                    paymentToken: paymentIntent.id,
+                });
+
+                onSuccess();
+            }
+        } catch (err) {
+            onFail('Unexpected payment error');
+        } finally {
+            setLoadingPayment(false);
+        }
+    };
+
+    return (
+        <>
+            <PaymentElement />
+            <Box 
+                sx={{
+                    display: 'flex',
+                    gap: 2,
+                    mt: 2,
+                }}
+            >
+                <Button 
+                    sx={{ mt: 2 }}
+                    fullWidth
+                    onClick={onClose}
+                >Close
+                </Button>
+                <Button
+                    sx={{ mt: 2 }}
+                    variant="contained"
+                    fullWidth
+                    disabled={loadingPayment}
+                    onClick={handleCardPayment}
+                >
+                    {loadingPayment ? 'Processing...' : 'Pay with Stripe'}
+                </Button>
+            </Box>
+        </>
     );
 };
 
