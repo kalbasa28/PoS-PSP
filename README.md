@@ -26,12 +26,33 @@ For the similar reason, the tax field was also added to the item_inventory table
 There was a minor inconsistency in naming conventions within the OpenAPI file. Most fields use camelCase, but some parameters and properties were defined using snake_case.
 For consistency and because the field is used on the frontend, business_id was standardized to businessId.
 
+
+### 4. Modified the payment window
+
+The data displayed in the payment window was well thought out, we just reframed a bit differently, to match the theme of the whole interface.
+
 ## What could have been done better?
 
-### 4. Inventory management flow
+### 1. Inventory management flow
 
 The inventory management flow was not described or specified in the design document. Some assumptions and implementation decisions were therefore required to support basic inventory operations.
 
-### 5. API versioning
+### 2. API versioning
 
 API versioning was not specified in the design. While not a flaw, adding versioning would be a valuable improvement to support future changes in a backward-compatible way.
+
+### 3. Order payment flow
+
+Instead of having to navigate Modify Order → Payment, we took liberty to simplify and add different section to instantly proceed to payment, this is more intuitive and requires less clicks.
+
+### 4. Changed the Tip managment
+
+Made the “Tip” section more noticeable and added default percentages to provide a quick selection to encourage clients to leave a tip.
+
+## Visual Comparisons
+
+### Client payment window
+![](https://github.com/user-attachments/assets/2baee580-37dd-4ae7-992b-a9e05cfe0e18)
+*Wireframe of the payment window*
+![](https://github.com/user-attachments/assets/32d9eb8d-0ed5-45a7-82de-6a2194f6cbb8)
+*Actual payment window*
