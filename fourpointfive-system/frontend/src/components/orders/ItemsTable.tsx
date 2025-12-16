@@ -1,4 +1,4 @@
-import { Box, IconButton } from '@mui/material';
+import { Box, IconButton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import CloseIcon from '@mui/icons-material/Close';
 
@@ -19,118 +19,58 @@ interface ItemsTableProps {
 
 const ItemsTable = ({ items, onEditItem, onDeleteItem, disableActions }: ItemsTableProps) => {
   return (
-    <Box
-      sx={{
-        background: '#fff',
-        border: '1px solid #aaa',
-        borderRadius: '6px',
-        overflow: 'hidden',
-      }}
-    >
-      <table
-        style={{
-          width: '100%',
-          borderCollapse: 'collapse',
-          fontSize: '14px',
-        }}
-      >
-        <thead style={{ background: '#efefef', borderBottom: '1px solid #aaa' }}>
-          <tr>
-            <th
-              style={{
-                padding: '10px 12px',
-                textAlign: 'left',
-                color: '#666',
-                fontWeight: 600,
-                width: '50%',
-              }}
-            >
-              Item name
-            </th>
-            <th
-              style={{
-                padding: '10px 12px',
-                textAlign: 'left',
-                color: '#666',
-                fontWeight: 600,
-                width: '12%',
-              }}
-            >
-              Quantity
-            </th>
-            <th
-              style={{
-                padding: '10px 12px',
-                textAlign: 'left',
-                color: '#666',
-                fontWeight: 600,
-                width: '14%',
-              }}
-            >
-              Price
-            </th>
-            <th
-              style={{
-                padding: '10px 12px',
-                textAlign: 'left',
-                color: '#666',
-                fontWeight: 600,
-                width: '12%',
-              }}
-            >
-              Discount
-            </th>
-            <th
-              style={{
-                padding: '10px 12px',
-                textAlign: 'left',
-                color: '#666',
-                fontWeight: 600,
-                width: '12%',
-              }}
-            >
-              Actions
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+    <TableContainer component={Box} sx={{ height: '100%', bgcolor: 'background.paper' }}>
+      <Table stickyHeader size="small" sx={{
+        '& .MuiTableCell-head': {
+          bgcolor: 'background.paper',
+          color: 'text.secondary',
+          fontSize: '0.75rem',
+          fontWeight: 700,
+          textTransform: 'uppercase',
+          letterSpacing: '0.5px',
+          borderBottom: '1px solid',
+          borderColor: 'divider'
+        },
+        '& .MuiTableCell-body': {
+          fontSize: '0.875rem',
+          borderBottom: '1px solid',
+          borderColor: 'divider',
+          color: 'text.primary'
+        }
+      }}>
+        <TableHead>
+          <TableRow>
+            <TableCell sx={{ pl: 2, width: '40%' }}>Item</TableCell>
+            <TableCell align="right" sx={{ width: '15%' }}>Qty</TableCell>
+            <TableCell align="right" sx={{ width: '15%' }}>Price</TableCell>
+            <TableCell align="right" sx={{ width: '15%' }}>Disc.</TableCell>
+            <TableCell align="center" sx={{ width: '15%', pr: 2 }}>Actions</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
           {items.map((item, index) => (
-            <tr key={index} style={{ borderBottom: '1px solid #e0e0e0' }}>
-              <td style={{ padding: '10px 12px', color: '#222' }}>
-                {item.productName}
-              </td>
-              <td style={{ padding: '10px 12px', color: '#222' }}>
+            <TableRow key={index} hover>
+              <TableCell sx={{ pl: 2 }}>
+                <Typography variant="body2" fontWeight={500}>
+                  {item.productName}
+                </Typography>
+              </TableCell>
+              <TableCell align="right">
                 {item.quantity}
-              </td>
-              <td style={{ padding: '10px 12px', color: '#222' }}>
-                {typeof item.unitPrice === 'number' && !isNaN(item.unitPrice)
-                  ? item.unitPrice.toFixed(2)
-                  : (typeof item.unitPrice === 'string' && !isNaN(Number(item.unitPrice)))
-                  ? Number(item.unitPrice).toFixed(2)
-                  : '0.00'}
-              </td>
-              <td style={{ padding: '10px 12px', color: '#222' }}>
-                {item.discount}
-              </td>
-              <td style={{ padding: '10px 12px' }}>
-                <Box sx={{ display: 'flex', gap: '8px' }}>
+              </TableCell>
+              <TableCell align="right">
+                ${(item.unitPrice || 0).toFixed(2)}
+              </TableCell>
+              <TableCell align="right">
+                {item.discount > 0 ? `${item.discount}%` : '-'}
+              </TableCell>
+              <TableCell align="center" sx={{ pr: 2 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
                   <IconButton
                     size="small"
                     onClick={() => onEditItem(index)}
                     disabled={disableActions}
-                    sx={{
-                      border: '1px solid #aaa',
-                      background: disableActions ? '#e0e0e0' : '#f0f0f0',
-                      color: '#111',
-                      fontSize: '14px',
-                      borderRadius: '4px',
-                      padding: '6px 8px',
-                      opacity: disableActions ? 0.5 : 1,
-                      cursor: disableActions ? 'not-allowed' : 'pointer',
-                      '&:hover': {
-                        background: disableActions ? '#e0e0e0' : '#e0e0e0',
-                      },
-                    }}
+                    sx={{ color: 'primary.main', p: 0.5 }}
                   >
                     <EditIcon fontSize="small" />
                   </IconButton>
@@ -138,29 +78,24 @@ const ItemsTable = ({ items, onEditItem, onDeleteItem, disableActions }: ItemsTa
                     size="small"
                     onClick={() => onDeleteItem(index)}
                     disabled={disableActions}
-                    sx={{
-                      border: '1px solid #aaa',
-                      background: disableActions ? '#e0e0e0' : '#f0f0f0',
-                      color: '#111',
-                      fontSize: '14px',
-                      borderRadius: '4px',
-                      padding: '6px 8px',
-                      opacity: disableActions ? 0.5 : 1,
-                      cursor: disableActions ? 'not-allowed' : 'pointer',
-                      '&:hover': {
-                        background: disableActions ? '#e0e0e0' : '#e0e0e0',
-                      },
-                    }}
+                    sx={{ color: 'error.main', p: 0.5 }}
                   >
                     <CloseIcon fontSize="small" />
                   </IconButton>
                 </Box>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </Box>
+          {items.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={5} align="center" sx={{ py: 4, color: 'text.secondary', borderBottom: 'none' }}>
+                No items in order
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </TableContainer>
   );
 };
 

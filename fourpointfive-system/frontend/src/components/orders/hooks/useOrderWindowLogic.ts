@@ -65,16 +65,17 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     return undefined;
   }
 
-  const handleAddItem = () => {
-    if (!selectedItem) return;
+  const handleAddItem = (itemToAdd?: any) => {
+    const item = itemToAdd || selectedItem;
+    if (!item) return;
     const qty = parseInt(amount, 10);
     const disc = parseInt(discount, 10);
     const newItem: LocalOrderItem = {
-      productName: selectedItem.product_name,
+      productName: item.product_name || item.productName,
       quantity: isNaN(qty) ? 1 : qty,
-      unitPrice: selectedItem.unit_price,
+      unitPrice: item.unit_price || item.unitPrice,
       discount: isNaN(disc) ? 0 : disc,
-      quantity_usable: selectedItem.quantity_usable,
+      quantity_usable: item.quantity_usable || item.quantityUsable,
     };
     setItems([...items, newItem]);
     setSelectedItem(null);
@@ -248,20 +249,19 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
   const handleApplyDiscount = async () => {
     if (!selectedOrder?.id || !discountCode) return;
 
-    try 
-    {
+    try {
       var discount = await api.validateDiscount(discountCode, {
         businessId: selectedOrder.businessId,
       });
-    
+
     } catch (error: any) {
-        setSnackbar({ open: true, message: 'Invalid discount code', severity: 'error' });
-        return;
+      setSnackbar({ open: true, message: 'Invalid discount code', severity: 'error' });
+      return;
     }
 
     try {
 
-      await api.updateOrder(selectedOrder.id, 
+      await api.updateOrder(selectedOrder.id,
         {
           discountCode: discountCode
         }

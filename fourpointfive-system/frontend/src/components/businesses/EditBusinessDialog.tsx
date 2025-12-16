@@ -53,8 +53,8 @@ export default function EditBusinessDialog({ open, business, onClose, onUpdated 
 
   const handleChange =
     (field: keyof UpdateBusinessRequest) =>
-    (e: React.ChangeEvent<HTMLInputElement>) =>
-      setForm(f => ({ ...f, [field]: e.target.value }))
+      (e: React.ChangeEvent<HTMLInputElement>) =>
+        setForm(f => ({ ...f, [field]: e.target.value }))
 
   const handleSubmit = async () => {
     try {
@@ -88,25 +88,25 @@ export default function EditBusinessDialog({ open, business, onClose, onUpdated 
         {error && <Alert severity="error">{error}</Alert>}
 
         <Grid container spacing={2}>
-          <Grid item xs={12}>
+          <Grid size={{ xs: 12 }}>
             <TextField fullWidth label="Name" value={form.name} onChange={handleChange('name')} />
           </Grid>
-          <Grid item xs={12}>
+          <Grid size={{ xs: 12 }}>
             <TextField fullWidth label="Address" value={form.address} onChange={handleChange('address')} />
           </Grid>
-          <Grid item xs={6}>
+          <Grid size={{ xs: 6 }}>
             <TextField fullWidth label="Email" value={form.email} onChange={handleChange('email')} />
           </Grid>
-          <Grid item xs={6}>
+          <Grid size={{ xs: 6 }}>
             <TextField fullWidth label="Phone" value={form.phoneNumber} onChange={handleChange('phoneNumber')} />
           </Grid>
-          <Grid item xs={6}>
+          <Grid size={{ xs: 6 }}>
             <TextField fullWidth label="Postal Code" value={form.postalCode} onChange={handleChange('postalCode')} />
           </Grid>
-          <Grid item xs={6}>
+          <Grid size={{ xs: 6 }}>
             <TextField fullWidth label="VAT Code" value={form.vatCode} onChange={handleChange('vatCode')} />
           </Grid>
-          <Grid item xs={12}>
+          <Grid size={{ xs: 12 }}>
             <TextField fullWidth label="Website" value={form.website} onChange={handleChange('website')} />
           </Grid>
         </Grid>

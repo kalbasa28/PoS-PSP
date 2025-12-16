@@ -1,15 +1,17 @@
-import { useState, FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Container,
-  Box,
   TextField,
   Button,
-  Typography,
   Alert,
-  Paper,
+  Box,
+  InputAdornment,
+  CircularProgress
 } from '@mui/material';
+import PersonIcon from '@mui/icons-material/Person';
+import LockIcon from '@mui/icons-material/Lock';
 import { useAuth } from '../context/AuthContext';
+import AuthLayout from '../layouts/AuthLayout';
 
 const LoginPage = () => {
   const [username, setUsername] = useState('');
@@ -29,81 +31,73 @@ const LoginPage = () => {
       navigate('/');
     } catch (err: unknown) {
       setError('Invalid username or password');
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '100vh',
-        width: '100%',
-        px: 2,
-      }}
-    >
-      <Paper elevation={3} sx={{ p: 4, width: '100%', maxWidth: 500 }}>
-          <Typography component="h1" variant="h5" align="center" gutterBottom>
-            POS Management System
-          </Typography>
-          <Typography component="h2" variant="h6" align="center" gutterBottom>
-            Employee Login
-          </Typography>
-          {error && (
-            <Alert severity="error" sx={{ mt: 2 }}>
-              {error}
-            </Alert>
-          )}
-          <Box component="form" onSubmit={handleSubmit} sx={{ 
-            mt: 3,
-            '& .MuiTextField-root': {
-              '& input:-webkit-autofill': {
-                WebkitBoxShadow: '0 0 0 100px white inset',
-                WebkitTextFillColor: '#000000',
-              },
-            },
-          }}>
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              id="username"
-              label="Username"
-              name="username"
-              autoComplete="username"
-              autoFocus
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              disabled={loading}
-            />
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              name="password"
-              label="Password"
-              type="password"
-              id="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={loading}
-            />
-            <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              sx={{ mt: 3, mb: 2 }}
-              disabled={loading}
-            >
-              {loading ? 'Signing in...' : 'Sign In'}
-            </Button>
-          </Box>
-        </Paper>
-    </Box>
+    <AuthLayout title="Employee Login">
+      {error && (
+        <Alert severity="error" sx={{ mb: 3, width: '100%' }}>
+          {error}
+        </Alert>
+      )}
+      <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%' }}>
+        <TextField
+          margin="normal"
+          required
+          fullWidth
+          id="username"
+          label="Username"
+          name="username"
+          autoComplete="username"
+          autoFocus
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          disabled={loading}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <PersonIcon color="action" />
+              </InputAdornment>
+            ),
+          }}
+        />
+        <TextField
+          margin="normal"
+          required
+          fullWidth
+          name="password"
+          label="Password"
+          type="password"
+          id="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          disabled={loading}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <LockIcon color="action" />
+              </InputAdornment>
+            ),
+          }}
+        />
+        <Button
+          type="submit"
+          fullWidth
+          variant="contained"
+          size="large"
+          sx={{ mt: 4, mb: 2 }}
+          disabled={loading}
+          startIcon={loading && <CircularProgress size={20} color="inherit" />}
+        >
+          {loading ? 'Signing in...' : 'Sign In'}
+        </Button>
+      </Box>
+    </AuthLayout>
   );
 };
 

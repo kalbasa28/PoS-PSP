@@ -14,11 +14,17 @@ function calculateOrderTotal(order: Order): string {
   const total = subtotal + tax;
   return total.toFixed(2);
 }
+
 import { useState } from 'react';
-import { Box, Typography, Button, CircularProgress } from '@mui/material';
+import { Box, Typography, Button, CircularProgress, Card, CardContent, CardActions, Chip, Stack, Divider } from '@mui/material';
 import type { Order } from '../../api/generated';
 import OrderHistoryDialog from './OrderHistoryDialog';
 import PaymentDialog from './PaymentDialog';
+import EditIcon from '@mui/icons-material/Edit';
+import PaymentsIcon from '@mui/icons-material/Payments';
+import HistoryIcon from '@mui/icons-material/History';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+
 interface CurrentOrdersSidebarProps {
   orders: Order[];
   selectedOrder: Order | null;
@@ -35,133 +41,116 @@ const CurrentOrdersSidebar = ({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [paymentOrder, setPaymentOrder] = useState<Order | null>(null);
-  return (
-    <Box
-      sx={{
-        bgcolor: '#d9d9d9',
-        border: '1px solid #aaa',
-        borderRadius: '6px',
-        padding: '16px',
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: '740px',
-        maxHeight: '740px',
-        height: 'auto',
-      }}
-    >
-      <Typography
-        sx={{
-          fontSize: '18px',
-          margin: '4px 0 16px',
-          fontWeight: 600,
-          color: '#222',
-        }}
-      >
-        Current Orders
-      </Typography>
 
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', mb: 2, maxHeight: '500px' }}>
+  return (
+    <Box sx={{
+      height: '100%',
+      display: 'flex',
+      flexDirection: 'column',
+      bgcolor: 'background.default',
+      borderRight: '1px solid',
+      borderColor: 'divider'
+    }}>
+      {/* Header */}
+      <Box sx={{ p: 2, bgcolor: 'background.paper', borderBottom: '1px solid', borderColor: 'divider', display: 'flex', alignItems: 'center', gap: 1 }}>
+        <ReceiptLongIcon color="primary" />
+        <Typography variant="h6" fontWeight={600}>
+          Open Orders
+        </Typography>
+        <Chip label={orders.length} size="small" color="primary" sx={{ ml: 'auto', fontWeight: 'bold' }} />
+      </Box>
+
+      {/* Orders List */}
+      <Box sx={{ flex: 1, overflowY: 'auto', p: 2 }}>
         {loading ? (
           <Box display="flex" justifyContent="center" py={4}>
             <CircularProgress size={24} />
           </Box>
         ) : (
-          <>
+          <Stack spacing={2}>
+            {orders.length === 0 && (
+              <Box sx={{ textAlign: 'center', mt: 4, color: 'text.secondary' }}>
+                <Typography variant="body2">No open orders.</Typography>
+              </Box>
+            )}
             {orders.map((order) => {
               const itemCount = order.orderItems?.reduce((sum, item) => sum + (item.quantity || 0), 0) || 0;
               const total = calculateOrderTotal(order);
-              const tableInfo = order.table ? `Table ${order.table}` : 'No table';
               const isSelected = selectedOrder?.id === order.id;
 
               return (
-                <Box
+                <Card
                   key={order.id}
+                  variant="outlined"
                   sx={{
-                    bgcolor: isSelected ? '#a0a0a0' : '#bfbfbf',
-                    border: '1px solid #aaa',
-                    borderRadius: '6px',
-                    padding: '12px',
-                    marginBottom: '12px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '8px',
+                    borderColor: isSelected ? 'primary.main' : 'divider',
+                    bgcolor: isSelected ? 'action.selected' : 'background.paper',
+                    transition: 'all 0.2s',
+                    '&:hover': {
+                      borderColor: 'primary.main',
+                      boxShadow: 1
+                    }
                   }}
                 >
-                  <Typography sx={{ fontSize: '14px', color: '#222' }}>
-                    {tableInfo} — {itemCount} Items — {total}
-                  </Typography>
-                  <Button
-                    onClick={() => onSelectOrder(order)}
-                    sx={{
-                      padding: '6px 10px',
-                      fontSize: '13px',
-                      border: '1px solid #aaa',
-                      background: '#b0b0b0',
-                      color: '#111',
-                      borderRadius: '6px',
-                      textTransform: 'none',
-                      '&:hover': {
-                        background: '#a0a0a0',
-                      },
-                    }}
-                  >
-                    Modify Order
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setPaymentOrder(order);
-                      setPaymentOpen(true);
-                    }}
-                    sx={{
-                      padding: '6px 10px',
-                      fontSize: '13px',
-                      border: '1px solid #aaa',
-                      background: '#b0b0b0',
-                      color: '#111',
-                      borderRadius: '6px',
-                      textTransform: 'none',
-                      '&:hover': {
-                        background: '#a0a0a0',
-                      },
-                    }}
-                  >
-                    Payment
-                  </Button>
-                </Box>
+                  <CardContent sx={{ pb: 1, '&:last-child': { pb: 1 } }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                      <Chip
+                        label={order.table ? `Table ${order.table}` : 'No Table'}
+                        size="small"
+                        color={order.table ? "secondary" : "default"}
+                        variant={order.table ? "filled" : "outlined"}
+                      />
+                      <Typography variant="h6" color="primary.main" fontWeight={700}>
+                        ${total}
+                      </Typography>
+                    </Box>
+                    <Typography variant="body2" color="text.secondary">
+                      Order #{order.id.slice(0, 6)} • {itemCount} Items
+                    </Typography>
+                  </CardContent>
+                  <Divider />
+                  <CardActions sx={{ justifyContent: 'space-between', px: 2, py: 1, bgcolor: isSelected ? 'rgba(25, 118, 210, 0.04)' : 'transparent' }}>
+                    <Button
+                      startIcon={<EditIcon />}
+                      size="small"
+                      onClick={() => onSelectOrder(order)}
+                    >
+                      Modify
+                    </Button>
+                    <Button
+                      startIcon={<PaymentsIcon />}
+                      size="small"
+                      color="success"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPaymentOrder(order);
+                        setPaymentOpen(true);
+                      }}
+                    >
+                      Pay
+                    </Button>
+                  </CardActions>
+                </Card>
               );
             })}
-          </>
+          </Stack>
         )}
       </Box>
 
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          paddingTop: '12px',
-        }}
-      >
+      {/* Footer Actions */}
+      <Box sx={{ p: 2, bgcolor: 'background.paper', borderTop: '1px solid', borderColor: 'divider' }}>
         <Button
+          fullWidth
+          variant="outlined"
+          startIcon={<HistoryIcon />}
           onClick={() => setHistoryOpen(true)}
-          sx={{
-            border: '1px solid #aaa',
-            background: '#8a8a8a',
-            color: '#fff',
-            padding: '10px 16px',
-            fontSize: '14px',
-            borderRadius: '6px',
-            textTransform: 'none',
-            '&:hover': {
-              background: '#7a7a7a',
-            },
-          }}
         >
-          Order history
+          View Order History
         </Button>
       </Box>
 
-      <OrderHistoryDialog 
-        open={historyOpen} 
+      <OrderHistoryDialog
+        open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         onSelectOrder={(order) => {
           setHistoryOpen(false);
@@ -178,3 +167,4 @@ const CurrentOrdersSidebar = ({
 };
 
 export default CurrentOrdersSidebar;
+

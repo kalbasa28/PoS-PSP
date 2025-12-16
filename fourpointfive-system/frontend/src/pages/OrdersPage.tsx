@@ -1,10 +1,18 @@
-import { useState, useEffect, useRef } from 'react';
-import { Box } from '@mui/material';
+import { useState, useEffect } from 'react';
+import {
+  Box,
+  Container,
+  Grid,
+  Paper,
+  Alert,
+  Fade,
+  useTheme,
+  useMediaQuery
+} from '@mui/material';
 import { getOrderReservationManagementSystemAPI } from '../api/generated';
 import type { Order } from '../api/generated';
 import CurrentOrdersSidebar from '../components/orders/CurrentOrdersSidebar';
 import OrderWindow from '../components/orders/OrderWindow';
-
 
 interface OrdersPageProps {
   selectedOrder: Order | null;
@@ -15,9 +23,11 @@ const OrdersPage = ({ selectedOrder, setSelectedOrder }: OrdersPageProps) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
   const api = getOrderReservationManagementSystemAPI();
-  const sidebarRef = useRef<HTMLDivElement>(null);
-  const orderWindowRef = useRef<HTMLDivElement>(null);
+  const theme = useTheme();
+  // Check if screen is small (mobile/tablet) to adjust layout
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   useEffect(() => {
     loadOrders();
@@ -59,50 +69,78 @@ const OrdersPage = ({ selectedOrder, setSelectedOrder }: OrdersPageProps) => {
     }
   };
 
-
-
-
   return (
     <Box
       sx={{
-        display: 'grid',
-        gridTemplateColumns: '320px 1fr',
-        gap: '24px',
-        padding: '24px',
-        minHeight: 'calc(100vh - 64px)',
-        bgcolor: '#f0f0f0',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
       }}
     >
-      {error && (
-        <Box
-          sx={{
-            gridColumn: '1 / -1',
-            bgcolor: '#ffebee',
-            color: '#c62828',
-            padding: '16px',
-            borderRadius: '4px',
-            marginBottom: '16px',
-          }}
-        >
-          {error}
-        </Box>
-      )}
-      <div ref={sidebarRef} style={{ height: '100%' }}>
-        <CurrentOrdersSidebar
-          orders={orders}
-          selectedOrder={selectedOrder}
-          onSelectOrder={handleSelectOrder}
-          loading={loading}
-        />
-      </div>
-      <div ref={orderWindowRef} style={{ height: '100%' }}>
-        <OrderWindow
-          selectedOrder={selectedOrder}
-          onOrderCreated={handleOrderCreated}
-          onOrderUpdated={handleOrderUpdated}
-          onClearSelection={() => setSelectedOrder(null)}
-        />
-      </div>
+      <Container maxWidth={false} sx={{ height: '100%', px: { xs: 0, md: 0 } }}>
+        {/* Error Alert */}
+        {error && (
+          <Fade in={!!error}>
+            <Alert
+              severity="error"
+              sx={{ mb: 3 }}
+              onClose={() => setError(null)}
+            >
+              {error}
+            </Alert>
+          </Fade>
+        )}
+
+        <Grid container spacing={3} sx={{ height: isMobile ? 'auto' : '100%' }}>
+          {/* Sidebar Section */}
+          <Grid size={{ xs: 12, md: 4, lg: 3 }} sx={{ height: isMobile ? 'auto' : '100%' }}>
+            <Paper
+              elevation={2}
+              sx={{
+                height: isMobile ? '50vh' : '100%',
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+                bgcolor: 'background.paper',
+              }}
+            >
+              {/* Pass specific style to sidebar to ensure it handles internal scrolling */}
+              <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
+                <CurrentOrdersSidebar
+                  orders={orders}
+                  selectedOrder={selectedOrder}
+                  onSelectOrder={handleSelectOrder}
+                  loading={loading}
+                />
+              </Box>
+            </Paper>
+          </Grid>
+
+          {/* Main Content / Order Window Section */}
+          <Grid size={{ xs: 12, md: 8, lg: 9 }} sx={{ height: isMobile ? 'auto' : '100%' }}>
+            <Paper
+              elevation={2}
+              sx={{
+                height: isMobile ? '70vh' : '100%',
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+                position: 'relative',
+                bgcolor: 'background.paper',
+              }}
+            >
+              <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 0 }}>
+                <OrderWindow
+                  selectedOrder={selectedOrder}
+                  onOrderCreated={handleOrderCreated}
+                  onOrderUpdated={handleOrderUpdated}
+                  onClearSelection={() => setSelectedOrder(null)}
+                />
+              </Box>
+            </Paper>
+          </Grid>
+        </Grid>
+      </Container>
     </Box>
   );
 };

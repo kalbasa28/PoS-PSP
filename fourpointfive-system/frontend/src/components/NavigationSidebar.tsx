@@ -1,4 +1,4 @@
-import { Box, List, ListItem, ListItemButton, ListItemText } from '@mui/material';
+import { Box, List, ListItem, ListItemButton, ListItemText, ListItemIcon, styled } from '@mui/material';
 import ReceiptIcon from '@mui/icons-material/Receipt';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import PeopleIcon from '@mui/icons-material/People';
@@ -9,6 +9,25 @@ interface NavigationSidebarProps {
   onSelectView: (view: string) => void;
 }
 
+const StyledListItemButton = styled(ListItemButton)<{ component?: React.ElementType }>(({ theme }) => ({
+  borderRadius: theme.shape.borderRadius,
+  marginBottom: theme.spacing(1),
+  color: theme.palette.text.secondary,
+  '&.Mui-selected': {
+    backgroundColor: theme.palette.primary.main,
+    color: theme.palette.primary.contrastText,
+    '&:hover': {
+      backgroundColor: theme.palette.primary.dark,
+    },
+    '& .MuiListItemIcon-root': {
+      color: theme.palette.primary.contrastText,
+    },
+  },
+  '&:hover': {
+    backgroundColor: theme.palette.action.hover,
+  },
+}));
+
 const NavigationSidebar = ({ selectedView, onSelectView }: NavigationSidebarProps) => {
   const menuItems = [
     { id: 'orders', label: 'Orders', icon: <ReceiptIcon /> },
@@ -18,59 +37,31 @@ const NavigationSidebar = ({ selectedView, onSelectView }: NavigationSidebarProp
   ];
 
   return (
-    <Box
-      sx={{
-        width: '220px',
-        bgcolor: '#1976d2',
-        padding: '20px 12px',
-        minHeight: 'calc(100vh - 64px)',
-        border: '2px solid #000000',
-        borderTop: 'none',
-        borderLeft: '2px solid #000000',
-        borderRight: '3px solid #000000',
-        boxShadow: '2px 0 8px rgba(0, 0, 0, 0.3)',
-      }}
-    >
-      <List sx={{ padding: 0 }}>  
+    <Box sx={{ p: 2, height: '100%' }}>
+      <Box sx={{ mb: 4, px: 2, py: 1 }}>
+        {/* Logo or Brand Name area could go here, but it's in the header now. 
+             Maybe we keep it simple or add a logo placeholder if sidebar is permanent. */}
+      </Box>
+      <List component="nav" sx={{ p: 0 }}>
         {menuItems.map((item) => (
-          <ListItem key={item.id} disablePadding sx={{ mb: 1 }}>
-            <ListItemButton
+          <ListItem key={item.id} disablePadding sx={{ display: 'block' }}>
+            <StyledListItemButton
               selected={selectedView === item.id}
               onClick={() => onSelectView(item.id)}
-              sx={{
-                borderRadius: '8px',
-                bgcolor: selectedView === item.id ? '#1565c0' : 'transparent',
-                color: '#fff',
-                border: selectedView === item.id ? '2px solid #000000' : '2px solid #000000',
-                boxShadow: selectedView === item.id ? '0 2px 4px rgba(0, 0, 0, 0.3)' : 'none',
-                transition: 'all 0.2s ease-in-out',
-                py: 1.25,
-                '&:hover': {
-                  bgcolor: selectedView === item.id ? '#0d47a1' : 'rgba(255, 255, 255, 0.1)',
-                  borderColor: '#000000',
-                  transform: 'translateX(2px)',
-                },
-                '&.Mui-selected': {
-                  bgcolor: '#1565c0',
-                  color: '#fff',
-                  '&:hover': {
-                    bgcolor: '#0d47a1',
-                  },
-                },
-              }}
             >
-              <Box sx={{ mr: 1.5, display: 'flex', alignItems: 'center', opacity: 0.95 }}>
-                {item.icon}
-              </Box>
-              <ListItemText 
-                primary={item.label}
-                primaryTypographyProps={{
-                  fontSize: '15px',
-                  fontWeight: 600,
-                  letterSpacing: '0.3px',
+              <ListItemIcon
+                sx={{
+                  minWidth: 40,
+                  color: selectedView === item.id ? 'inherit' : 'text.secondary'
                 }}
+              >
+                {item.icon}
+              </ListItemIcon>
+              <ListItemText
+                primary={item.label}
+                primaryTypographyProps={{ fontWeight: 500 }}
               />
-            </ListItemButton>
+            </StyledListItemButton>
           </ListItem>
         ))}
       </List>

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import type { Employee } from '../api/types';
 import { getOrderReservationManagementSystemAPI } from '../api/generated';
 
@@ -24,7 +24,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const loadEmployee = async () => {
       const savedToken = localStorage.getItem('auth_token');
       const savedEmployee = localStorage.getItem('current_employee');
-      
+
       if (savedToken && savedEmployee) {
         try {
           setToken(savedToken);
@@ -42,10 +42,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = async (username: string, password: string) => {
     const response = await api.login({ username, password });
     const { token: newToken, employee: newEmployee } = response.data;
-    
+
     localStorage.setItem('auth_token', newToken);
     localStorage.setItem('current_employee', JSON.stringify(newEmployee));
-    
+
     setToken(newToken);
     setEmployee(newEmployee);
   };

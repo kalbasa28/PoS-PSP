@@ -12,6 +12,7 @@ import {
   Tooltip,
   Stack,
   IconButton,
+  Alert,
 } from '@mui/material'
 import EditIcon from '@mui/icons-material/Edit'
 import BusinessIcon from '@mui/icons-material/Business'
@@ -61,6 +62,11 @@ export default function BusinessOwnerPage() {
 
   return (
     <Box sx={{ p: 3 }}>
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {error}
+        </Alert>
+      )}
       {!business ? (
         <Paper sx={{ p: 6, textAlign: 'center', maxWidth: 600, mx: 'auto', mt: 4 }}>
           <BusinessIcon sx={{ fontSize: 60, color: 'text.secondary', mb: 2 }} />
