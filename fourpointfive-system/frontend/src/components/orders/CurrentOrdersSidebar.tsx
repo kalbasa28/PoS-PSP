@@ -8,13 +8,8 @@ import EditIcon from '@mui/icons-material/Edit';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import HistoryIcon from '@mui/icons-material/History';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
-// Check if utils exist, otherwise implement helper locally
-// import { calculateTotalFromOrder } from '../../utils/orderCalculations'; 
+import { calculateTotalFromOrder } from '../../utils/orderCalculations'; 
 
-// Local helper just in case
-function calculateOrderTotal(order: Order): string {
-  return Number(order.totalDue || 0).toFixed(2);
-}
 
 interface CurrentOrdersSidebarProps {
   orders: Order[];
@@ -66,7 +61,7 @@ const CurrentOrdersSidebar = ({
             )}
             {orders.map((order) => {
               const itemCount = order.orderItems?.reduce((sum, item) => sum + (item.quantity || 0), 0) || 0;
-              const total = calculateOrderTotal(order);
+              const total = calculateTotalFromOrder(order).toFixed(2);
               const isSelected = selectedOrder?.id === order.id;
 
               return (

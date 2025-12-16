@@ -26,7 +26,7 @@ const getTaxPercentage = (taxes: Tax[]) => {
   taxes.forEach(tax => {
     totalTaxPercentage += Number(tax.rate);
   });
-  return totalTaxPercentage * 100;
+  return totalTaxPercentage;
 }
 
 
@@ -58,6 +58,7 @@ const ItemsTable = ({ items, onEditItem, onDeleteItem, disableActions }: ItemsTa
             <TableCell align="right" sx={{ width: '15%' }}>Price</TableCell>
             <TableCell align="right" sx={{ width: '15%' }}>Disc.</TableCell>
             <TableCell align="right" sx={{ width: '15%' }}>Tax</TableCell>
+            <TableCell align="right" sx={{ width: '15%' }}>Total</TableCell>
             <TableCell align="center" sx={{ width: '15%', pr: 2 }}>Actions</TableCell>
           </TableRow>
         </TableHead>
@@ -80,6 +81,9 @@ const ItemsTable = ({ items, onEditItem, onDeleteItem, disableActions }: ItemsTa
               </TableCell>
               <TableCell align="right">
                 {getTaxPercentage(item.appliedTaxes).toFixed(0)}%
+              </TableCell>
+              <TableCell align="right">
+                {item.lineTotal}
               </TableCell>
               <TableCell align="center" sx={{ pr: 2 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
