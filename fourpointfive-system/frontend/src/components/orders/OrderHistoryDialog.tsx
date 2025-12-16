@@ -1,26 +1,10 @@
-function calculateOrderSubtotal(order: Order): string {
-  const items = order.orderItems || [];
-  const subtotal = items.reduce((sum, item) => {
-    if (typeof item.lineTotal === 'number') {
-      return sum + item.lineTotal;
-    }
-    return sum + (item.quantity || 0) * (item.unitPrice || 0);
-  }, 0);
-  return subtotal.toFixed(2);
-}
+import {
+    calculateSubtotalFromOrder,
+    calculateTotalFromOrder
+} from '../../utils/orderCalculations';
+
 import { useState, useEffect } from 'react';
-function calculateOrderTotal(order: Order): string {
-  const items = order.orderItems || [];
-  const subtotal = items.reduce((sum, item) => {
-    if (typeof item.lineTotal === 'number') {
-      return sum + item.lineTotal;
-    }
-    return sum + (item.quantity || 0) * (item.unitPrice || 0);
-  }, 0);
-  const tax = subtotal * 0.15;
-  const total = subtotal + tax;
-  return total.toFixed(2);
-}
+
 import {
   Dialog,
   DialogTitle,
@@ -180,7 +164,7 @@ const OrderHistoryDialog = ({ open, onClose, onSelectOrder }: OrderHistoryDialog
                   <Typography variant="body2" sx={{ mt: 1 }}>
                     Items: {
                       order.orderItems?.reduce((sum, item) => sum + (item.quantity || 0), 0) || 0
-                    } | Total: €{calculateOrderTotal(order)}
+                    } | Total: €{calculateTotalFromOrder(order).toFixed(2)}
                   </Typography>
                   {order.orderItems && order.orderItems.length > 0 && (
                     <Box sx={{ mt: 1, pl: 2 }}>
@@ -202,7 +186,7 @@ const OrderHistoryDialog = ({ open, onClose, onSelectOrder }: OrderHistoryDialog
                         );
                       })}
                       <Typography variant="caption" display="block" color="text.secondary" sx={{ fontWeight: 600, mt: 1 }}>
-                        Subtotal: €{calculateOrderSubtotal(order)}
+                        Subtotal: €{calculateSubtotalFromOrder(order).toFixed(2)}
                       </Typography>
                     </Box>
                   )}

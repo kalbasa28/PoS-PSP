@@ -24,7 +24,11 @@ const OrderWindow = ({
     tableNumber, setTableNumber,
     loading,
     editingItemIndex, setEditingItemIndex,
+    loadTaxes,
     snackbar, setSnackbar,
+    discountCode, setDiscountCode,
+    orderDiscount,
+    taxes,
     handleAddItem,
     handleSaveItemEdit,
     handleDeleteItem,
@@ -32,8 +36,11 @@ const OrderWindow = ({
     calculateDiscount,
     calculateTax,
     calculateTotal,
+    calculateTotalPaid,
     handleCreateOrder,
     handleCancelOrder,
+    handleApplyDiscount,
+    handleClearDiscount,
     getAvailableForEdit,
   } = useOrderWindowLogic(selectedOrder, onOrderCreated, onOrderUpdated, onClearSelection);
 
@@ -68,6 +75,9 @@ const OrderWindow = ({
             slotProps={{
               select: {
                 native: true
+              },
+              inputLabel: {
+                shrink: true
               }
             }}
           >
@@ -93,7 +103,7 @@ const OrderWindow = ({
           </Box>
 
           {/* Right Column: Cart */}
-          <Box sx={{ width: 400, flexShrink: 0, display: 'flex', flexDirection: 'column' }}>
+          <Box sx={{ width: 600, flexShrink: 0, display: 'flex', flexDirection: 'column' }}>
             <OrderCart
               items={items}
               onEditItem={setEditingItemIndex}
@@ -102,11 +112,19 @@ const OrderWindow = ({
               subtotal={calculateSubtotal()}
               discount={calculateDiscount()}
               tax={calculateTax()}
+              paid={calculateTotalPaid()}
               total={calculateTotal()}
               onCancel={handleCancelOrder}
               onSubmit={handleCreateOrder}
               loading={loading}
               submitLabel={selectedOrder ? 'Save Order' : 'Create Order'}
+              // Discount Props
+              discountCode={discountCode}
+              onDiscountCodeChange={setDiscountCode}
+              onApplyDiscount={handleApplyDiscount}
+              onClearDiscount={handleClearDiscount}
+              orderDiscountPercentage={orderDiscount}
+              disableSubmit={!tableNumber}
             />
           </Box>
         </Box>
@@ -121,6 +139,8 @@ const OrderWindow = ({
         } : null}
         onClose={() => setEditingItemIndex(null)}
         onSave={handleSaveItemEdit}
+        loadTaxes={loadTaxes}
+        taxes={taxes}
       />
 
       <Snackbar

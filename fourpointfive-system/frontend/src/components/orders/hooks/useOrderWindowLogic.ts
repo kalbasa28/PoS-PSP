@@ -1,14 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { getOrderReservationManagementSystemAPI } from '../../../api/generated';
-import type { Order } from '../../../api/generated';
+import type { Order, Tax } from '../../../api/generated';
 
 export interface LocalOrderItem {
   id?: string;
   productName: string;
   quantity: number;
   unitPrice: number;
-  discount: number;
+  discountCode: string;
+  appliedTaxes: Tax[];
   quantity_usable?: number;
+  lineTotal: number;
 }
 
 export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated: () => void, onOrderUpdated: () => void, onClearSelection: () => void) {
@@ -30,12 +32,13 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
           productName: item.productName,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
-          discount: 0,
+          discountCode: item.discount?.discountCode || '',
+          appliedTaxes: item.appliedTaxes || new Array<Tax>(),
+          lineTotal: item.lineTotal || 0
         }))
       );
       setTableNumber(selectedOrder.table || null);
       setOrderDiscount(selectedOrder.discount ? selectedOrder.discount.percentage : 0);
-      console.log('Selected Order Discount: ', selectedOrder.discount);
     } else {
       setItems([]);
       setTableNumber(null);
@@ -46,6 +49,32 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
   const [amount, setAmount] = useState<string>('1');
   const [discount, setDiscount] = useState<string>('0');
   const [discountCode, setDiscountCode] = useState<string>('');
+  const [taxes, setTaxes] = useState<Tax[]>([]);
+  const [taxesLoaded, setTaxesLoaded] = useState(false);
+
+  const loadTaxes = useCallback(async () => {
+    try {
+      setLoading(true);
+      const employee = JSON.parse(localStorage.getItem('current_employee') || '{}');
+      const response = await api.listTaxes({ businessId: employee.business_id });
+      const taxItems = Array.isArray(response.data) ? response.data : response.data.items ?? [];
+      setTaxes(taxItems);
+    } catch (error) {
+      console.error('Failed to load taxes:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [api]);
+
+  useEffect(() => {
+  }, [taxes]);
+
+  useEffect(() => {
+    if (editingItemIndex !== null && !taxesLoaded) {
+      loadTaxes();
+      setTaxesLoaded(true);
+    }
+  }, [editingItemIndex, taxesLoaded, loadTaxes]);
 
   function getAvailableForEdit(index: number) {
     const item = items[index];
@@ -69,13 +98,14 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     const item = itemToAdd || selectedItem;
     if (!item) return;
     const qty = parseInt(amount, 10);
-    const disc = parseInt(discount, 10);
     const newItem: LocalOrderItem = {
       productName: item.product_name || item.productName,
       quantity: isNaN(qty) ? 1 : qty,
       unitPrice: item.unit_price || item.unitPrice,
-      discount: isNaN(disc) ? 0 : disc,
+      discountCode: item.discountCode || '',
       quantity_usable: item.quantity_usable || item.quantityUsable,
+      appliedTaxes: item.appliedTaxes || [],
+      lineTotal: item.lineTotal || 0
     };
     setItems([...items, newItem]);
     setSelectedItem(null);
@@ -94,9 +124,26 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     newItems[editingItemIndex] = { ...item, ...updates };
     setItems(newItems);
     if (selectedOrder && item.id) {
+      let discountCode = undefined;
+      if (updates.discountCode !== undefined && updates.discountCode !== "") {
+        try {
+          const resp = await api.validateDiscount(updates.discountCode, {
+            businessId: selectedOrder.businessId,
+          });
+
+          if (resp.data.scope === 'item')
+            discountCode = updates.discountCode;
+        } catch (error) {
+          console.error('Invalid discount code:', error);
+          setSnackbar({ open: true, message: 'Invalid discount code', severity: 'error' });
+        }
+      }
+
       try {
         await api.updateOrderItem(selectedOrder.id, item.id, {
           quantity: updates.quantity,
+          discountCode: discountCode || null,
+          appliedTaxes: updates.appliedTaxes,
         });
         setSnackbar({ open: true, message: 'Item updated successfully', severity: 'success' });
         onOrderUpdated();
@@ -124,26 +171,51 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     setItems(items.filter((_, i) => i !== index));
   };
 
-  const calculateSubtotal = () => {
-    return items.reduce((sum, item) => {
-      const itemTotal = item.quantity * item.unitPrice;
-      const discountAmount = itemTotal * (item.discount / 100);
-      return sum + (itemTotal - discountAmount);
-    }, 0);
+  const calculateSubtotal = (order?: Order) => {
+    const resolvedOrder = order ?? selectedOrder;
+    if (!resolvedOrder) return 0;
+
+    return Number(resolvedOrder.subtotal || 0);
   };
 
-  const calculateDiscount = () => {
-    const subtotal = calculateSubtotal();
-    return subtotal * (orderDiscount / 100);
+  const calculateDiscount = (order?: Order) => {
+    const resolvedOrder = order ?? selectedOrder;
+    if (!resolvedOrder) return 0;
+
+    const discountPercentage = Number(resolvedOrder.discount?.percentage || 0);
+    return calculateSubtotal(resolvedOrder) * (discountPercentage / 100);
   };
 
-  const calculateTax = () => {
-    const afterDiscount = calculateSubtotal() - calculateDiscount();
-    return afterDiscount * 0.15;
+  const calculateTax = (order?: Order) => {
+    const resolvedOrder = order ?? selectedOrder;
+    if (!resolvedOrder) return 0;
+
+    let taxTotal = 0;
+    for (const item of resolvedOrder.orderItems || []) {
+      taxTotal += Number(item.taxTotal || 0);
+    }
+    return taxTotal;
   };
 
-  const calculateTotal = () => {
-    return calculateSubtotal() - calculateDiscount() + calculateTax();
+  const calculateTotalDue = (order?: Order) => {
+    const resolvedOrder = order ?? selectedOrder;
+    if (!resolvedOrder) return 0;
+
+    return Number(resolvedOrder.totalDue || 0);
+  };
+
+  const calculateTotalPaid = (order?: Order) => {
+    const resolvedOrder = order ?? selectedOrder;
+    if (!resolvedOrder) return 0;
+
+    return Number(resolvedOrder.totalPaid || 0);
+  };
+
+  const calculateTotal = (order?: Order) => {
+    const resolvedOrder = order ?? selectedOrder;
+    if (!resolvedOrder) return 0;
+
+    return calculateTotalDue(resolvedOrder) - calculateTotalPaid(resolvedOrder);
   };
 
   const handleCreateOrder = async () => {
@@ -158,7 +230,6 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     try {
       setLoading(true);
       const employee = JSON.parse(localStorage.getItem('current_employee') || '{}');
-      console.log(employee);
       const createResponse = await api.createOrder({
         businessId: employee.business_id,
         table: tableNumber || undefined,
@@ -302,6 +373,7 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     amount, setAmount,
     discount, setDiscount,
     discountCode, setDiscountCode,
+    taxes, setTaxes,
     handleAddItem,
     handleEditItem,
     handleSaveItemEdit,
@@ -310,11 +382,13 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     calculateDiscount,
     calculateTax,
     calculateTotal,
+    calculateTotalPaid,
     handleCreateOrder,
     handleCancelOrder,
     handleCancel,
     handleApplyDiscount,
     handleClearDiscount,
     getAvailableForEdit,
+    loadTaxes,
   };
 }

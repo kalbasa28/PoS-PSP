@@ -447,6 +447,7 @@ export interface UpdateOrderItemRequest {
   quantity?: number;
   /** @nullable */
   discountCode?: string | null;
+  appliedTaxes?: Tax[];
 }
 
 export interface CreatePaymentRequest {

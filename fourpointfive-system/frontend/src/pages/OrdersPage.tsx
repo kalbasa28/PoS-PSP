@@ -38,7 +38,7 @@ const OrdersPage = ({ selectedOrder, setSelectedOrder }: OrdersPageProps) => {
       setLoading(true);
       setError(null);
       const response = await api.listOrders({ status: 'Unpaid' });
-      setOrders(response.data.items || []);
+      setOrders((response.data.items || []).filter(o => o.status === 'Unpaid'));
     } catch (error: any) {
       console.error('Failed to load orders:', error);
       setError(error?.message || 'Failed to load orders. Please ensure the backend server is running.');
