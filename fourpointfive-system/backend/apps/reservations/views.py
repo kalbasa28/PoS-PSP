@@ -1,4 +1,6 @@
 import json
+import structlog
+import hashlib
 from datetime import datetime
 from django.db.models import Q
 from rest_framework.response import Response
@@ -15,6 +17,7 @@ from .serializers import (
 )
 from .sms_service import send_sms
 
+log = structlog.get_logger(__name__)
 
 @api_view(['POST', 'GET'])
 @require_auth
@@ -22,12 +25,25 @@ def reservations(request):
     if request.method == 'POST':
         serializer = CreateReservationSerializer(data=request.data)
         if not serializer.is_valid():
+            log.warning(
+                "reservation_create_validation_failed",
+                errors=serializer.errors,
+            )
+
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
         data = serializer.validated_data
         employee = request.employee
         
         if employee.role != 'superadmin' and str(employee.business_id) != str(data['business_id']):
+            log.warning(
+                "reservation_create_forbidden_cross_business",
+                employee_id=str(employee.id),
+                employee_business_id=str(employee.business_id),
+                requested_business_id=str(data["business_id"]),
+                role=employee.role,
+            )
+
             return Response(
                 {'detail': 'Cannot create reservation for another business'},
                 status=status.HTTP_403_FORBIDDEN
@@ -36,6 +52,13 @@ def reservations(request):
         try:
             assigned_employee = Employee.objects.get(id=data['employeeId'])
         except Employee.DoesNotExist:
+            log.warning(
+                "reservation_create_assigned_employee_not_found",
+                employee_id=str(request.employee.id),
+                business_id=str(data["business_id"]),
+                assigned_employee_id=str(data.get("employeeId")),
+            )
+
             return Response(
                 {'detail': 'Employee not found'},
                 status=status.HTTP_400_BAD_REQUEST
@@ -49,6 +72,12 @@ def reservations(request):
                     business_id=data['business_id']
                 )
             except Discount.DoesNotExist:
+                log.warning(
+                    "reservation_create_invalid_discount_code",
+                    business_id=str(data["business_id"]),
+                    discount_code_provided=True,
+                )
+
                 return Response(
                     {'detail': 'Invalid discount code'},
                     status=status.HTTP_400_BAD_REQUEST
@@ -69,10 +98,43 @@ def reservations(request):
             status='Pending',
             sms_verified='VerificationPending'
         )
+
+        log.info(
+            "reservation_created",
+            reservation_id=str(reservation.id),
+            business_id=str(reservation.business_id),
+            assigned_employee_id=str(assigned_employee.id),
+            created_by_employee_id=str(employee.id),
+            status=reservation.status,
+            booked_for=reservation.booked_for.isoformat(),
+            service=reservation.service,
+            has_discount=bool(discount),
+            send_sms=bool(data.get("sendSms", True)),
+            customer_email_provided=bool(data.get("customerEmail")),
+            customer_phone_last_4_digits=str(data["customerPhoneNum"])[-4:],
+        )
         
         if data.get('sendSms', True):
             message = f"Reservation confirmed for {data['service']} on {data['bookedFor'].strftime('%Y-%m-%d %H:%M')}"
-            send_sms(data['customerPhoneNum'], message)
+            # This would be useful if we had actually implemented send_sms()
+            try:
+                send_sms(data['customerPhoneNum'], message)
+
+                log.info(
+                    "reservation_sms_sent",
+                    reservation_id=str(reservation.id),
+                    business_id=str(reservation.business_id),
+                    phone_last_4_digits=str(data["customerPhoneNum"])[-4:],
+                    sms_type="create_confirmation",
+                )
+            except Exception:
+                log.exception(
+                    "reservation_sms_send_failed",
+                    reservation_id=str(reservation.id),
+                    business_id=str(reservation.business_id),
+                    phone_last_4_digits=str(data["customerPhoneNum"])[-4:],
+                    sms_type="create_confirmation",
+                )
         
         serializer = ReservationSerializer(reservation)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -125,7 +187,7 @@ def reservations(request):
         
         field_mapping = {
             'bookedFor': 'booked_for',
-            'booketAt': 'booked_at',
+            'booketAt': 'booked_at', # hmm
             'service': 'service',
             'servicePrice': 'service_price'
         }
@@ -135,14 +197,54 @@ def reservations(request):
             db_field = f'-{db_field}'
         
         queryset = queryset.order_by(db_field)
-        
-        limit = int(request.query_params.get('limit', 20))
-        offset = int(request.query_params.get('offset', 0))
+
+        raw_limit = request.query_params.get('limit', 20)
+        raw_offset = request.query_params.get('offset', 0)
+        try:
+            limit = int(raw_limit)
+        except (ValueError, TypeError):
+            log.warning("reservations_list_invalid_limit", limit=raw_limit)
+            limit = 20
+        try:
+            offset = int(raw_offset)
+        except (ValueError, TypeError):
+            log.warning("reservations_list_invalid_offset", offset=raw_offset)
+            offset = 0
+        if limit < 1 or limit > 100:
+            log.warning("reservations_list_limit_out_of_range", limit=limit)
+            return Response({"detail": "limit must be between 1 and 100"}, status=status.HTTP_400_BAD_REQUEST)
+        if offset < 0:
+            log.warning("reservations_list_negative_offset", offset=offset)
+            return Response({"detail": "offset must be non-negative"}, status=status.HTTP_400_BAD_REQUEST)
         
         total = queryset.count()
         items = queryset[offset:offset + limit]
         
         serializer = ReservationSerializer(items, many=True)
+
+        log.info(
+            "reservations_listed",
+            employee_id=str(employee.id),
+            business_id=str(employee.business_id),
+            role=employee.role,
+            total=total,
+            returned=len(items),
+            limit=limit,
+            offset=offset,
+            filters={
+                "business_id": business_id,
+                "employee_id": request.query_params.get("employee_id"),
+                "status": request.query_params.get("status"),
+                "from_date": request.query_params.get("from_date"),
+                "to_date": request.query_params.get("to_date"),
+                "customer_name_provided": bool(request.query_params.get("customerName")),
+                "customer_phone_provided": bool(request.query_params.get("customerPhone")),
+                "service_id": request.query_params.get("serviceId"),
+                "sms_verified": request.query_params.get("smsVerified"),
+            },
+            sort_by=sort_by,
+            sort_order=sort_order,
+        )
         
         return Response({
             'meta': {
@@ -163,12 +265,27 @@ def reservation_detail(request, reservation_id):
     try:
         reservation = Reservation.objects.get(id=reservation_id)
     except Reservation.DoesNotExist:
+        log.warning(
+            "reservation_not_found",
+            reservation_id=str(reservation_id),
+            employee_id=str(employee.id),
+            business_id=str(employee.business_id),
+        )
+
         return Response(
             {'detail': 'Reservation not found'},
             status=status.HTTP_404_NOT_FOUND
         )
     
     if employee.role != 'superadmin' and str(employee.business_id) != str(reservation.business_id):
+        log.warning(
+            "reservation_access_forbidden_cross_business",
+            reservation_id=str(reservation.id),
+            employee_id=str(employee.id),
+            employee_business_id=str(employee.business_id),
+            reservation_business_id=str(reservation.business_id),
+        )
+
         return Response(
             {'detail': 'Cannot access reservation from another business'},
             status=status.HTTP_403_FORBIDDEN
@@ -181,6 +298,12 @@ def reservation_detail(request, reservation_id):
     elif request.method == 'PATCH':
         serializer = UpdateReservationSerializer(data=request.data)
         if not serializer.is_valid():
+            log.warning(
+                "reservation_update_validation_failed",
+                reservation_id=str(reservation.id),
+                errors=serializer.errors,
+            )
+
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
         data = serializer.validated_data
@@ -203,6 +326,12 @@ def reservation_detail(request, reservation_id):
                 new_employee = Employee.objects.get(id=data['employeeId'])
                 reservation.employee = new_employee
             except Employee.DoesNotExist:
+                log.warning(
+                    "reservation_update_employee_not_found",
+                    reservation_id=str(reservation.id),
+                    new_employee_id=str(data.get("employeeId")),
+                )
+
                 return Response(
                     {'detail': 'Employee not found'},
                     status=status.HTTP_400_BAD_REQUEST
@@ -213,10 +342,37 @@ def reservation_detail(request, reservation_id):
             reservation.notes = data['notes']
         
         reservation.save()
+
+        log.info(
+            "reservation_updated",
+            reservation_id=str(reservation.id),
+            business_id=str(reservation.business_id),
+            updated_fields=list(data.keys()),
+            old_booked_for=old_booked_for.isoformat() if old_booked_for else None,
+            new_booked_for=reservation.booked_for.isoformat() if reservation.booked_for else None,
+            send_sms=bool(data.get("sendSms", False)),
+        )
         
         if data.get('sendSms', False) and 'bookedFor' in data and old_booked_for != reservation.booked_for:
             message = f"Reservation updated. New time: {reservation.booked_for.strftime('%Y-%m-%d %H:%M')}"
-            send_sms(reservation.customer_phone_num, message)
+            # No send_sms() implementation yet
+            try:
+                send_sms(reservation.customer_phone_num, message)
+                log.info(
+                    "reservation_sms_sent",
+                    reservation_id=str(reservation.id),
+                    business_id=str(reservation.business_id),
+                    phone_last_4_digits=str(reservation.customer_phone_num)[-4:],
+                    sms_type="update_time",
+                )
+            except Exception:
+                log.exception(
+                    "reservation_sms_send_failed",
+                    reservation_id=str(reservation.id),
+                    business_id=str(reservation.business_id),
+                    phone_last_4_digits=str(reservation.customer_phone_num)[-4:],
+                    sms_type="update_time",
+                )
         
         serializer = ReservationSerializer(reservation)
         return Response(serializer.data)
@@ -224,9 +380,32 @@ def reservation_detail(request, reservation_id):
     elif request.method == 'DELETE':
         reservation.status = 'Cancelled'
         reservation.save()
+
+        log.info(
+            "reservation_cancelled",
+            reservation_id=str(reservation.id),
+            business_id=str(reservation.business_id),
+            cancelled_by_employee_id=str(employee.id),
+        )
         
         message = f"Your reservation for {reservation.service} has been cancelled"
-        send_sms(reservation.customer_phone_num, message)
+        try:
+            send_sms(reservation.customer_phone_num, message)
+            log.info(
+                "reservation_sms_sent",
+                reservation_id=str(reservation.id),
+                business_id=str(reservation.business_id),
+                phone_last_4_digits=str(reservation.customer_phone_num)[-4:],
+                sms_type="cancel",
+            )
+        except Exception:
+            log.exception(
+                "reservation_sms_send_failed",
+                reservation_id=str(reservation.id),
+                business_id=str(reservation.business_id),
+                phone_last_4_digits=str(reservation.customer_phone_num)[-4:],
+                sms_type="cancel",
+            )
         
         serializer = ReservationSerializer(reservation)
         return Response(serializer.data)
@@ -240,12 +419,29 @@ def complete_reservation(request, reservation_id):
     try:
         reservation = Reservation.objects.get(id=reservation_id)
     except Reservation.DoesNotExist:
+        log.warning(
+            "reservation_not_found",
+            reservation_id=str(reservation_id),
+            employee_id=str(employee.id),
+            business_id=str(employee.business_id),
+            action="complete",
+        )
+
         return Response(
             {'detail': 'Reservation not found'},
             status=status.HTTP_404_NOT_FOUND
         )
     
     if employee.role != 'superadmin' and str(employee.business_id) != str(reservation.business_id):
+        log.warning(
+            "reservation_access_forbidden_cross_business",
+            reservation_id=str(reservation.id),
+            employee_id=str(employee.id),
+            employee_business_id=str(employee.business_id),
+            reservation_business_id=str(reservation.business_id),
+            action="complete",
+        )
+
         return Response(
             {'detail': 'Cannot access reservation from another business'},
             status=status.HTTP_403_FORBIDDEN
@@ -253,6 +449,13 @@ def complete_reservation(request, reservation_id):
     
     reservation.status = 'Completed'
     reservation.save()
+
+    log.info(
+        "reservation_completed",
+        reservation_id=str(reservation.id),
+        business_id=str(reservation.business_id),
+        completed_by_employee_id=str(employee.id),
+    )
     
     serializer = ReservationSerializer(reservation)
     return Response(serializer.data)
@@ -266,12 +469,29 @@ def mark_no_show(request, reservation_id):
     try:
         reservation = Reservation.objects.get(id=reservation_id)
     except Reservation.DoesNotExist:
+        log.warning(
+            "reservation_not_found",
+            reservation_id=str(reservation_id),
+            employee_id=str(employee.id),
+            business_id=str(employee.business_id),
+            action="mark_no_show",
+        )
+
         return Response(
             {'detail': 'Reservation not found'},
             status=status.HTTP_404_NOT_FOUND
         )
     
     if employee.role != 'superadmin' and str(employee.business_id) != str(reservation.business_id):
+        log.warning(
+            "reservation_access_forbidden_cross_business",
+            reservation_id=str(reservation.id),
+            employee_id=str(employee.id),
+            employee_business_id=str(employee.business_id),
+            reservation_business_id=str(reservation.business_id),
+            action="mark_no_show",
+        )
+
         return Response(
             {'detail': 'Cannot access reservation from another business'},
             status=status.HTTP_403_FORBIDDEN
@@ -279,6 +499,13 @@ def mark_no_show(request, reservation_id):
     
     reservation.status = 'NoShow'
     reservation.save()
+
+    log.info(
+        "reservation_marked_no_show",
+        reservation_id=str(reservation.id),
+        business_id=str(reservation.business_id),
+        marked_by_employee_id=str(employee.id),
+    )
     
     serializer = ReservationSerializer(reservation)
     return Response(serializer.data)
