@@ -1,6 +1,9 @@
 import type { Order } from '../api/generated';
 
 export const calculateSubtotalFromOrder = (order: Order | null) => {
+  if (order === null)
+    return 0;
+
   return Number(order?.subtotal || 0)
 };
 

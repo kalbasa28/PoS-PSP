@@ -16,10 +16,10 @@ interface OrderCartProps {
     total: number;
     onCancel: () => void;
     onSubmit: () => void;
+    onOrderUpdated: () => void;
     loading: boolean;
     submitLabel?: string;
 
-    // Discount props
     discountCode: string;
     onDiscountCodeChange: (code: string) => void;
     onApplyDiscount: () => void;
@@ -40,6 +40,7 @@ export default function OrderCart({
     total,
     onCancel,
     onSubmit,
+    onOrderUpdated,
     loading,
     submitLabel = 'Create Order',
     discountCode,

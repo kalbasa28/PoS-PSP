@@ -37,7 +37,6 @@ interface PaymentDialogProps {
     onClose: () => void;
 }
 
-// Load Stripe with key from environment variables
 const stripePromise = loadStripe(import.meta.env.STRIPE_PUBLIC_KEY);
 
 const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
@@ -76,7 +75,6 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
         if (order) {
             setLocalPaid(Number(order.totalPaid ?? 0));
             setConfirmedTip(Number(order.tips ?? 0));
-            // Reset state on new order open
             setPaymentMethod('card');
             setTipType(21);
             setCustomTip('');

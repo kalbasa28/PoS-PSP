@@ -173,72 +173,50 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
   };
 
   const calculateSubtotal = (order?: Order) => {
-    // Determine which items to use: passed order items, or local items if we are editing
-    // const itemsToUse = order ? order.orderItems || [] : items;
+    const resolvedOrder = order ?? selectedOrder;
+    if (!resolvedOrder) return 0;
 
-    // If using order items (backend), we might be able to trust order values, 
-    // but calculating from items is safer for live updates.
-    // However, backend items have different structure? 
-    // In useEffect above, we map backend items to LocalOrderItem structure.
-    // So 'items' is always LocalOrderItem[].
-
-    // But if 'order' is passed (e.g. from a list), we need to handle that.
-    // For the active window, we ignore 'order' arg and use 'items'.
-
-    if (order) {
-      return Number(order.subtotal || 0);
-    }
-
-    return items.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+    return Number(resolvedOrder.subtotal || 0);
   };
 
   const calculateDiscount = (order?: Order) => {
-    const subtotal = calculateSubtotal(order);
-    if (order) {
-      const pct = order.discount?.percentage || 0;
-      return subtotal * (pct / 100);
-    }
-    return subtotal * (orderDiscount / 100);
+    const resolvedOrder = order ?? selectedOrder;
+    if (!resolvedOrder) return 0;
+
+    const discountPercentage = Number(resolvedOrder.discount?.percentage || 0);
+    return calculateSubtotal(resolvedOrder) * (discountPercentage / 100);
   };
 
   const calculateTax = (order?: Order) => {
-    if (order) {
-      return Number(order.orderItems?.reduce((sum, item) => sum + (item.taxTotal || 0), 0) || 0);
+    const resolvedOrder = order ?? selectedOrder;
+    if (!resolvedOrder) return 0;
+
+    let taxTotal = 0;
+    for (const item of resolvedOrder.orderItems || []) {
+        taxTotal += Number(item.taxTotal || 0);
     }
-
-    // Calculate tax for local items
-    // This is complex because we need tax rates.
-    // item.appliedTaxes has rate.
-
-    return items.reduce((sum, item) => {
-      const itemTotal = item.quantity * item.unitPrice;
-      // Assuming item discount isn't applied locally yet or simple enough?
-      // Let's assume order level discount applies after tax or before? 
-      // Standard is Tax is on discounted price usually, or original? 
-      // Keeping it simple: Tax on Line Total.
-      // Line Total in LocalOrderItem might not be updated?
-      // Let's recalculate:
-
-      const totalTaxRate = item.appliedTaxes.reduce((tSum, t) => tSum + t.rate, 0);
-      return sum + (itemTotal * totalTaxRate);
-    }, 0);
+    return taxTotal;
   };
 
   const calculateTotalDue = (order?: Order) => {
-    const sub = calculateSubtotal(order);
-    const disc = calculateDiscount(order);
-    const tx = calculateTax(order);
-    return sub - disc + tx;
+    const resolvedOrder = order ?? selectedOrder;
+    if (!resolvedOrder) return 0;
+    
+    return Number(resolvedOrder.totalDue || 0);
   };
 
   const calculateTotalPaid = (order?: Order) => {
     const resolvedOrder = order ?? selectedOrder;
     if (!resolvedOrder) return 0;
+
     return Number(resolvedOrder.totalPaid || 0);
   };
 
   const calculateTotal = (order?: Order) => {
-    return calculateTotalDue(order) - calculateTotalPaid(order);
+    const resolvedOrder = order ?? selectedOrder;
+    if (!resolvedOrder) return 0;
+
+    return calculateTotalDue(resolvedOrder) - calculateTotalPaid(resolvedOrder);
   };
 
   const handleCreateOrder = async () => {

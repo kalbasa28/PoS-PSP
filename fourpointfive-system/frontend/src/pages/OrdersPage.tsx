@@ -26,7 +26,6 @@ const OrdersPage = ({ selectedOrder, setSelectedOrder }: OrdersPageProps) => {
 
   const api = getOrderReservationManagementSystemAPI();
   const theme = useTheme();
-  // Check if screen is small (mobile/tablet) to adjust layout
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   useEffect(() => {
@@ -78,7 +77,6 @@ const OrdersPage = ({ selectedOrder, setSelectedOrder }: OrdersPageProps) => {
       }}
     >
       <Container maxWidth={false} sx={{ height: '100%', px: { xs: 0, md: 0 } }}>
-        {/* Error Alert */}
         {error && (
           <Fade in={!!error}>
             <Alert
@@ -92,7 +90,6 @@ const OrdersPage = ({ selectedOrder, setSelectedOrder }: OrdersPageProps) => {
         )}
 
         <Grid container spacing={3} sx={{ height: isMobile ? 'auto' : '100%' }}>
-          {/* Sidebar Section */}
           <Grid size={{ xs: 12, md: 4, lg: 3 }} sx={{ height: isMobile ? 'auto' : '100%' }}>
             <Paper
               elevation={2}
@@ -104,7 +101,6 @@ const OrdersPage = ({ selectedOrder, setSelectedOrder }: OrdersPageProps) => {
                 bgcolor: 'background.paper',
               }}
             >
-              {/* Pass specific style to sidebar to ensure it handles internal scrolling */}
               <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
                 <CurrentOrdersSidebar
                   orders={orders}
@@ -116,8 +112,6 @@ const OrdersPage = ({ selectedOrder, setSelectedOrder }: OrdersPageProps) => {
               </Box>
             </Paper>
           </Grid>
-
-          {/* Main Content / Order Window Section */}
           <Grid size={{ xs: 12, md: 8, lg: 9 }} sx={{ height: isMobile ? 'auto' : '100%' }}>
             <Paper
               elevation={2}
