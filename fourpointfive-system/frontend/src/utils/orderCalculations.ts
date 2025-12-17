@@ -27,5 +27,5 @@ export const calculateTotalPaidFromOrder = (order: Order | null) => {
 }
 
 export const calculateTotalFromOrder = (order: Order | null) => {
-    return calculateTotalDueFromOrder(order) - calculateTotalPaidFromOrder(order);
+    return (calculateTotalDueFromOrder(order) - calculateTotalPaidFromOrder(order));
 };

@@ -30,10 +30,10 @@ interface PaymentDialogProps {
     onClose: () => void;
 }
 
-const stripePromise = loadStripe(""); // PUBLIC KEY
+const stripePromise = loadStripe("pk_test_51SPOYDGWCrWNhcwaIzw4uFEMXRRRSQDk5JP9tDNgFBW3VxXA3wenCqn1rUiNyOnQg3JaQx01xSZ0QtQ8pMJnZ1jU009wr4EPIB"); // PUBLIC KEY
 
 
-const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
+const PaymentDialog = ({ open, order: externalOrder, onClose }: PaymentDialogProps) => {
     const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash' | 'giftcard' | 'split'>('card');
     const [tipAmount, setTipAmount] = useState<5 | 10 | 21 | 999>(21); // 999 = custom tip
     const [customTip, setCustomTip] = useState('');
@@ -49,6 +49,7 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
     const [splitMethod, setSplitMethod] = useState<'card' | 'cash'>('card');
     const [localPaid, setLocalPaid] = useState<number>(0);
     const [clientSecret, setClientSecret] = useState<string | null>(null);
+    const [order, setOrder] = useState<Order | null>(null);
 
     const api = getOrderReservationManagementSystemAPI();
     const navigate = useNavigate();
@@ -70,7 +71,7 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
         setShowGiftcard(paymentMethod === 'giftcard');
     }, [paymentMethod]);
 
-    useEffect(() => {
+    useEffect( () => {
         if (order) {
             setLocalPaid(Number(order.totalPaid ?? 0));
             setConfirmedTip(Number(order.tips ?? 0));
@@ -78,10 +79,29 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
     }, [order, open]);
 
     useEffect(() => {
+        setOrder(externalOrder);
+    }, [externalOrder]);
+
+    const updateOrder = async () => {
+        if (!order?.id) return
+        try {
+            const response = await api.getOrder(order.id);
+            setOrder(response.data);
+        } catch (error) {
+            console.error('Failed to update order:', error);
+        
+        }
+    };
+
+    useEffect( () => {
+        updateOrder();
+    }, [])
+
+    useEffect(() => {
         const setupPaymentIntent = async () => {
             if (!order) return;
             try {
-                const amountInCents = Math.round(calculateTotalFromOrder(order) * 100);
+                const amountInCents = Math.round((calculateTotalFromOrder(order)) * 100);
                 const resp = await api.createPaymentIntent({ amount: amountInCents, currency: 'eur' });
                 if (resp.data.clientSecret !== undefined)
                     setClientSecret(resp.data.clientSecret);
@@ -103,9 +123,9 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
         setLoadingPayment(true);
         try {
             await api.createPayment(order.id, {
-                amount: toBePaid,                       // <--- Very bad no tax in GET /orders/{orderid} :(
+                amount: toBePaid,                      
                 paymentMethod: paymentMethodGot,
-                currency: 'USD',
+                currency: 'EUR',
                 paymentToken: null,
             });
             setLocalPaid(prev => Number((prev + toBePaid).toFixed(2)));
@@ -184,7 +204,7 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                     </div>
 
                     <span>Added tip</span>
-                    <span>{Number(order?.tips || 0).toFixed(2)}$</span>
+                    <span>{confirmedTip.toFixed(2)}$</span>
 
                     <span>Already paid</span>
                     <span>{Number(order?.totalPaid || 0).toFixed(2)}$</span>
@@ -234,6 +254,7 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
 
                             try {
                                 await api.updateOrder(order.id, { tips: tipToConfirm });
+                                await updateOrder();
                                 setConfirmedTip(tipToConfirm);
                                 console.log('Tip confirmed!');
                             } catch (error) {
@@ -390,7 +411,7 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                         color="primary"
                         onClick={() => {
                             setShowSuccessPopup(false);
-                            navigate('/orders');                // <--- epic fail, doesnt work
+                            navigate('/orders');               
                         }}
                     >
                         Go to Orders
@@ -463,10 +484,9 @@ const PaymentCardForm = ({
                 onFail(error.message ?? 'Payment failed');
                 return;
             }
-            console.log("STRIPE TOTAL: ", calculateTotalFromOrder(order));
             if (paymentIntent?.status === 'succeeded') {
                 await api.createPayment(order.id!, {
-                    amount: calculateTotalFromOrder(order),
+                    amount: Number(calculateTotalFromOrder(order).toFixed(2)),
                     paymentMethod: PaymentMethod.PaymentCard,
                     currency: 'EUR',
                     paymentToken: paymentIntent.id,

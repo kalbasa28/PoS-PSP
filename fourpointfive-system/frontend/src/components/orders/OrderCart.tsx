@@ -13,6 +13,7 @@ interface OrderCartProps {
     discount: number;
     tax: number;
     paid: number;
+    tips: number;
     total: number;
     onCancel: () => void;
     onSubmit: () => void;
@@ -36,6 +37,7 @@ export default function OrderCart({
     subtotal,
     discount,
     tax,
+    tips,
     paid,
     total,
     onCancel,
@@ -79,53 +81,54 @@ export default function OrderCart({
             <Divider />
 
             <Box sx={{ p: 2, bgcolor: 'grey.50' }}>
-                {/* Discount Section */}
-                <Box sx={{ mb: 2, display: 'flex', gap: 1 }}>
-                    <TextField
-                        size="small"
-                        fullWidth
-                        placeholder="Discount Code"
-                        value={discountCode}
-                        onChange={(e) => onDiscountCodeChange(e.target.value.toUpperCase())}
-                        disabled={disabled || orderDiscountPercentage > 0}
-                        InputProps={{
-                            startAdornment: (
-                                <InputAdornment position="start">
-                                    <DiscountIcon fontSize="small" color="action" />
-                                </InputAdornment>
-                            )
-                        }}
-                        sx={{ bgcolor: 'white' }}
+                
+                {submitLabel !== "Create Order" && (
+                    <Box sx={{ mb: 2, display: 'flex', gap: 1 }}>
+                        <TextField
+                            size="small"
+                            fullWidth
+                            placeholder="Discount Code"
+                            value={discountCode}
+                            onChange={(e) => onDiscountCodeChange(e.target.value.toUpperCase())}
+                            disabled={disabled || orderDiscountPercentage > 0}
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <DiscountIcon fontSize="small" color="action" />
+                                    </InputAdornment>
+                                )
+                            }}
+                            sx={{ bgcolor: 'white' }}
+                        />
+                        {orderDiscountPercentage > 0 ? (
+                            <Button
+                                variant="outlined"
+                                color="warning"
+                                onClick={onClearDiscount}
+                                disabled={disabled}
+                            >
+                                Remove
+                            </Button>
+                        ) : (
+                            <Button
+                                variant="contained"
+                                color="secondary"
+                                onClick={onApplyDiscount}
+                                disabled={!discountCode || disabled}
+                            >
+                                Apply
+                            </Button>
+                        )}
+                    </Box>
+                )}
+                    <OrderSummary
+                        subtotal={subtotal}
+                        discount={discount}
+                        tax={tax}
+                        paid={paid}
+                        tips={tips}
+                        total={total}
                     />
-                    {orderDiscountPercentage > 0 ? (
-                        <Button
-                            variant="outlined"
-                            color="warning"
-                            onClick={onClearDiscount}
-                            disabled={disabled}
-                        >
-                            Remove
-                        </Button>
-                    ) : (
-                        <Button
-                            variant="contained"
-                            color="secondary"
-                            onClick={onApplyDiscount}
-                            disabled={!discountCode || disabled}
-                        >
-                            Apply
-                        </Button>
-                    )}
-                </Box>
-
-                <OrderSummary
-                    subtotal={subtotal}
-                    discount={discount}
-                    tax={tax}
-                    paid={paid}
-                    total={total}
-                />
-
                 <Stack direction="row" spacing={2} sx={{ mt: 3 }}>
                     <Button
                         variant="outlined"

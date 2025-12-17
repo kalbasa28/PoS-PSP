@@ -36,6 +36,7 @@ const OrderWindow = ({
     calculateDiscount,
     calculateTax,
     calculateTotal,
+    calculateTips,
     calculateTotalPaid,
     handleCreateOrder,
     handleCancelOrder,
@@ -112,6 +113,7 @@ const OrderWindow = ({
               subtotal={calculateSubtotal()}
               discount={calculateDiscount()}
               tax={calculateTax()}
+              tips={calculateTips()}
               paid={calculateTotalPaid()}
               total={calculateTotal()}
               onCancel={handleCancelOrder}

@@ -198,6 +198,13 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     return taxTotal;
   };
 
+  const calculateTips = (order?: Order) => {
+    const resolvedOrder = order ?? selectedOrder;
+    if (!resolvedOrder) return 0;
+
+    return Number(resolvedOrder.tips|| 0);
+  };
+
   const calculateTotalDue = (order?: Order) => {
     const resolvedOrder = order ?? selectedOrder;
     if (!resolvedOrder) return 0;
@@ -383,6 +390,7 @@ export function useOrderWindowLogic(selectedOrder: Order | null, onOrderCreated:
     calculateDiscount,
     calculateTax,
     calculateTotal,
+    calculateTips,
     calculateTotalPaid,
     handleCreateOrder,
     handleCancelOrder,
