@@ -1,4 +1,5 @@
 import uuid
+import structlog
 
 from rest_framework import status
 from rest_framework.decorators import api_view
@@ -9,6 +10,8 @@ from django.db import models
 from datetime import date
 from apps.authentication.decorators import require_auth, require_min_role
 
+log = structlog.get_logger(__name__)
+
 @api_view(['POST', 'GET'])
 def taxes(request):
     if request.method == 'POST':
@@ -17,10 +20,25 @@ def taxes(request):
             serializer = TaxSerializer(data=req.data)
             if serializer.is_valid():
                 tax = serializer.save()
+
+                log.info(
+                    "tax_created",
+                    tax_id=str(tax.id),
+                    business_id=str(tax.business_id),
+                    rate=str(tax.rate),
+                    jurisdiction=tax.jurisdiction,
+                )
+
                 return Response(TaxSerializer(tax).data, status=status.HTTP_201_CREATED)
+
+            log.warning(
+                "tax_create_validation_failed",
+                errors=serializer.errors,
+            )
+
             # Missing in YAML specification
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        
+
         return handle_post(request)
 
     elif request.method == 'GET':
@@ -28,10 +46,19 @@ def taxes(request):
         def handle_get(req):
             business_id = req.query_params.get('businessId')
             if not business_id:
+                log.warning(
+                    "tax_list_missing_business_id",
+                )
+
                 return Response({"detail": "businessId is required"}, status=status.HTTP_400_BAD_REQUEST)
             try:
                 uuid.UUID(business_id)
             except ValueError:
+                log.warning(
+                    "tax_list_invalid_business_id",
+                    business_id=business_id,
+                )
+
                 return Response(
                     {"business_id": "Must be a valid UUID"},
                     status=status.HTTP_400_BAD_REQUEST
@@ -89,8 +116,17 @@ def taxes(request):
                 "returned": len(items),
             }
 
+            log.info(
+                "taxes_listed",
+                business_id=business_id,
+                total=total,
+                returned=len(items),
+                active_only=active_only,
+                jurisdiction=jurisdiction,
+            )
+
             return Response({"meta": meta, "items": items}, status=status.HTTP_200_OK)
-        
+
         return handle_get(request)
 
 @api_view(['GET', 'PATCH', 'DELETE'])
@@ -98,6 +134,11 @@ def tax(request, taxId):
     try:
         tax = Tax.objects.get(id=taxId)
     except Tax.DoesNotExist:
+        log.warning(
+            "tax_not_found",
+            tax_id=str(taxId),
+        )
+
         # Missing in YAML specification
         return Response(status=status.HTTP_404_NOT_FOUND)
 
@@ -106,7 +147,7 @@ def tax(request, taxId):
         def handle_get(req):
             serializer = TaxSerializer(tax)
             return Response(serializer.data, status=status.HTTP_200_OK)
-        
+
         return handle_get(request)
 
     elif request.method == 'PATCH':
@@ -114,6 +155,12 @@ def tax(request, taxId):
         def handle_patch(req):
             serializer = UpdateTaxSerializer(tax, data=req.data, partial=True)
             if not serializer.is_valid():
+                log.warning(
+                    "tax_update_validation_failed",
+                    tax_id=str(tax.id),
+                    errors=serializer.errors,
+                )
+
                 # Missing in YAML specification
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -136,11 +183,29 @@ def tax(request, taxId):
                     effective_from=today,
                     effective_to=data.get('effective_to', None),
                 )
+
+                log.info(
+                    "tax_rate_changed",
+                    old_tax_id=str(tax.id),
+                    new_tax_id=str(new_tax.id),
+                    business_id=str(tax.business_id),
+                    old_rate=str(tax.rate),
+                    new_rate=str(new_tax.rate),
+                )
+
                 return Response(TaxSerializer(new_tax).data, status=status.HTTP_200_OK)
             else:
                 serializer.save()
+
+                log.info(
+                    "tax_updated",
+                    tax_id=str(tax.id),
+                    business_id=str(tax.business_id),
+                    updated_fields=list(data.keys()),
+                )
+
                 return Response(TaxSerializer(tax).data, status=status.HTTP_200_OK)
-        
+
         return handle_patch(request)
 
     elif request.method == 'DELETE':
@@ -149,7 +214,15 @@ def tax(request, taxId):
             # Soft delete for historical preservation
             tax.effective_to = date.today()
             tax.save()
+
+            log.info(
+                "tax_soft_deleted",
+                tax_id=str(tax.id),
+                business_id=str(tax.business_id),
+                effective_to=str(tax.effective_to),
+            )
+
             return Response(status=status.HTTP_204_NO_CONTENT)
-        
+
         return handle_delete(request)
 

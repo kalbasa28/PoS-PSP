@@ -242,7 +242,7 @@ LOGGING = {
         "file_json": {
             "class": "logging.handlers.TimedRotatingFileHandler",
             "filename": str(LOG_DIR / "app.json"),
-            "when": "midnight", # yesterday's file name will be changed
+            "when": "midnight", # name of yesterday's file will be changed
             "interval": 1, # daily rotation
             "backupCount": 14,
             "formatter": "json_file",
