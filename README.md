@@ -83,3 +83,13 @@ In the specification, order items do not have their own endpoints, meaning they 
 *Wireframe of the payment window*
 ![](https://github.com/user-attachments/assets/32d9eb8d-0ed5-45a7-82de-6a2194f6cbb8)
 *Actual payment window*
+
+## What was done well
+
+### 1. Specification
+
+Overall specification was very detailed and it was clear what had to be done. It also adhered to OpenAPI standards and syntax which allowed to use frontend api generation tools to simplify workflow.
+
+### 2. Wireframes
+
+Wireframes did a good job at clearing up any misunderstandings. They were also nice to have for preliminary frontend design, though it was later changed. 
