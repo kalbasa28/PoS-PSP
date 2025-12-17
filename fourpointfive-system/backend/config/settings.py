@@ -15,6 +15,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import structlog
 import logging
 import os
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -223,63 +224,68 @@ ADMINS = [
 LOG_DIR = BASE_DIR / "logs"
 LOG_DIR.mkdir(exist_ok=True)
 
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
+TESTING = "test" in sys.argv
 
-    "formatters": {
-        "json_file": {
-            "()": "pythonjsonlogger.jsonlogger.JsonFormatter",
-            "fmt": "%(asctime)s %(levelname)s %(name)s %(message)s %(request_id)s",
-        },
-        "json_console": {
-            "()": structlog.stdlib.ProcessorFormatter,
-            "processor": structlog.processors.JSONRenderer(),
-        },
-    },
+if TESTING:
+    logging.disable(logging.CRITICAL)
+else:
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
 
-    "handlers": {
-        "file_json": {
-            "class": "logging.handlers.TimedRotatingFileHandler",
-            "filename": str(LOG_DIR / "app.json"),
-            "when": "midnight", # name of yesterday's file will be changed
-            "interval": 1, # daily rotation
-            "backupCount": 14,
-            "formatter": "json_file",
+        "formatters": {
+            "json_file": {
+                "()": "pythonjsonlogger.jsonlogger.JsonFormatter",
+                "fmt": "%(asctime)s %(levelname)s %(name)s %(message)s %(request_id)s",
+            },
+            "json_console": {
+                "()": structlog.stdlib.ProcessorFormatter,
+                "processor": structlog.processors.JSONRenderer(),
+            },
+        },
+
+        "handlers": {
+            "file_json": {
+                "class": "logging.handlers.TimedRotatingFileHandler",
+                "filename": str(LOG_DIR / "app.json"),
+                "when": "midnight", # name of yesterday's file will be changed
+                "interval": 1, # daily rotation
+                "backupCount": 14,
+                "formatter": "json_file",
+                "level": "INFO",
+            },
+
+            "console": {
+                "class": "logging.StreamHandler",
+                "formatter": "json_console",
+                "level": "WARNING",
+            },
+
+            "mail_admins": {
+                "class": "config.logging.ConditionalAdminEmailHandler",
+                "level": "ERROR",
+            },
+        },
+
+        "loggers": {
+            "django.request": {
+                "handlers": ["mail_admins"],
+                "level": "ERROR",
+                "propagate": True,
+            },
+
+            "django.server": {
+                "handlers": [],
+                "level": "CRITICAL",
+                "propagate": False,
+            },
+        },
+
+        "root": {
+            "handlers": ["file_json", "console"],
             "level": "INFO",
         },
-
-        "console": {
-            "class": "logging.StreamHandler",
-            "formatter": "json_console",
-            "level": "WARNING",
-        },
-
-        "mail_admins": {
-            "class": "config.logging.ConditionalAdminEmailHandler",
-            "level": "ERROR",
-        },
-    },
-
-    "loggers": {
-        "django.request": {
-            "handlers": ["mail_admins"],
-            "level": "ERROR",
-            "propagate": True,
-        },
-
-        "django.server": {
-            "handlers": [],
-            "level": "CRITICAL",
-            "propagate": False,
-        },
-    },
-
-    "root": {
-        "handlers": ["file_json", "console"],
-        "level": "INFO",
-    },
-}
+    }
 
 structlog.configure(
     processors=[
