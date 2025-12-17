@@ -227,6 +227,7 @@ LOG_DIR.mkdir(exist_ok=True)
 TESTING = "test" in sys.argv
 
 if TESTING:
+    # Or maybe we could save it in a separate file?
     logging.disable(logging.CRITICAL)
 else:
     LOGGING = {
@@ -236,7 +237,7 @@ else:
         "formatters": {
             "json_file": {
                 "()": "pythonjsonlogger.jsonlogger.JsonFormatter",
-                "fmt": "%(asctime)s %(levelname)s %(name)s %(message)s %(request_id)s",
+                "fmt": "%(asctime)s %(levelname)s %(name)s %(request_id)s",
             },
             "json_console": {
                 "()": structlog.stdlib.ProcessorFormatter,
@@ -291,9 +292,6 @@ structlog.configure(
     processors=[
         structlog.contextvars.merge_contextvars,
         structlog.stdlib.filter_by_level,
-        structlog.processors.TimeStamper(fmt="iso"),
-        structlog.stdlib.add_logger_name,
-        structlog.stdlib.add_log_level,
         structlog.processors.format_exc_info,
         structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
     ],
