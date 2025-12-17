@@ -27,4 +27,5 @@ urlpatterns = [
     path('inventory/', include('apps.inventory.urls')),
     path('reservations/', include('apps.reservations.urls')),
     path('taxes/', include('apps.taxes.urls')),
+    path('create-payment-intent/', include('apps.payments.urls')),
 ]

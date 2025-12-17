@@ -1373,6 +1373,66 @@ components:
 
 # ==================== PATHS ====================
 paths:
+  # ======================== STRIPE ========================
+  /create-payment-intent/:
+    post:
+      summary: Create a Stripe PaymentIntent
+      description: Creates a PaymentIntent for one-time payments and returns the client secret to complete payment on the frontend.
+      operationId: createPaymentIntent
+      tags:
+        - Payments
+      requestBody:
+        description: Amount and currency for the payment
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - amount
+              properties:
+                amount:
+                  type: integer
+                  description: Amount to charge in the smallest currency unit (e.g., cents for USD)
+                  example: 500
+                currency:
+                  type: string
+                  description: 3-letter ISO currency code
+                  default: "eur"
+                  example: "eur"
+      responses:
+        '200':
+          description: PaymentIntent created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clientSecret:
+                    type: string
+                    description: The client secret for the PaymentIntent
+                    example: pi_3L8txyzAbc123_secret_abc123XYZ
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Amount is required"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Stripe API error"
+                    
   # ==================== AUTHENTICATION ====================
   /auth/login:
     post:

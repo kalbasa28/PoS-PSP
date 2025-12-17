@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
+import { loadStripe } from "@stripe/stripe-js";
 import {
     Dialog,
     DialogContent,
@@ -14,7 +15,8 @@ import {
     Paper,
     InputAdornment,
     Alert,
-    IconButton
+    IconButton,
+    CircularProgress
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import CreditCardIcon from '@mui/icons-material/CreditCard';
@@ -27,13 +29,16 @@ import {
     calculateDiscountFromOrder,
     calculateTaxFromOrder
 } from '../../utils/orderCalculations';
-// import { useNavigate } from 'react-router-dom';
+import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 
 interface PaymentDialogProps {
     open: boolean;
     order: Order | null;
     onClose: () => void;
 }
+
+// Load Stripe with key from environment variables
+const stripePromise = loadStripe(import.meta.env.STRIPE_PUBLIC_KEY);
 
 const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
     const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash' | 'giftcard'>('card');
@@ -49,9 +54,10 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
     // Data State
     const [localPaid, setLocalPaid] = useState<number>(0);
     const [confirmedTip, setConfirmedTip] = useState<number>(0);
+    const [clientSecret, setClientSecret] = useState<string | null>(null);
 
-    const api = getOrderReservationManagementSystemAPI();
-    // const navigate = useNavigate(); // Unused
+    // Memoize API client to prevent stable dependency issues in useEffect
+    const api = useMemo(() => getOrderReservationManagementSystemAPI(), []);
 
     // Derived values
     const subtotal = calculateSubtotalFromOrder(order);
@@ -76,15 +82,41 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
             setCustomTip('');
             setGiftCardCode('');
             setErrorMsg(null);
+            setClientSecret(null);
         }
     }, [order, open]);
+
+    // Create Payment Intent when order or total due changes
+    useEffect(() => {
+        const setupPaymentIntent = async () => {
+            if (!order || remainingDue <= 0 || !open) return;
+            try {
+                // Stripe expects amount in cents
+                const amountInCents = Math.round(remainingDue * 100);
+                if (amountInCents <= 0) return;
+
+                const resp = await api.createPaymentIntent({ amount: amountInCents, currency: 'usd' });
+                if (resp.data.clientSecret !== undefined)
+                    setClientSecret(resp.data.clientSecret);
+            } catch (err) {
+                console.error("Failed to create PaymentIntent:", err);
+            }
+        };
+
+        // Debounce slightly or just run? React 18 handles strict mode double evoke well enough usually.
+        // We only regenerate if remainingDue changes significantly or order changes.
+        // If user changes tip, 'confirmedTip' updates after they click update, changing 'remainingDue'.
+        // So this will trigger a new intent for the new amount.
+        setupPaymentIntent();
+    }, [order?.id, remainingDue, api, open]);
+
 
     const handleConfirmTip = async () => {
         if (!order?.id) return;
         try {
             await api.updateOrder(order.id, { tips: currentTipAmount });
             setConfirmedTip(currentTipAmount);
-            // Reset tip selection to avoid double applying visuals (optional)
+            // Tip update changes remainingDue, triggering useEffect to get new clientSecret
         } catch (error) {
             console.error('Failed to confirm tip:', error);
             setErrorMsg('Failed to update tip.');
@@ -119,10 +151,10 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                 return;
             }
             processPayment(remainingDue, PaymentMethod.GiftCard);
-        } else {
-            // Cash or Card full payment
-            processPayment(remainingDue, paymentMethod === 'card' ? PaymentMethod.PaymentCard : PaymentMethod.Cash);
+        } else if (paymentMethod === 'cash') {
+            processPayment(remainingDue, PaymentMethod.Cash);
         }
+        // Card payment handled by StripePaymentSection
     };
 
     // Payment Method Selection Card
@@ -212,7 +244,7 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                 </Box>
 
                 {/* Right Side: Payment Actions */}
-                <Box sx={{ flex: 1, p: 3, display: 'flex', flexDirection: 'column' }}>
+                <Box sx={{ flex: 1, p: 3, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
 
                     {/* Tip Selection */}
                     <Box sx={{ mb: 4 }}>
@@ -271,22 +303,43 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
                                 placeholder="Scan or enter code"
                             />
                         )}
+
+                        {paymentMethod === 'card' && clientSecret && (
+                            <Elements key={clientSecret} stripe={stripePromise} options={{ clientSecret }}>
+                                <StripePaymentSection
+                                    amount={remainingDue}
+                                    order={order}
+                                    onSuccess={() => setShowSuccessPopup(true)}
+                                    onError={(msg) => setErrorMsg(msg)}
+                                    api={api}
+                                />
+                            </Elements>
+
+                        )}
+                        {paymentMethod === 'card' && !clientSecret && remainingDue > 0 && (
+                            <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+                                <CircularProgress size={24} />
+                            </Box>
+                        )}
                     </Box>
 
                     {errorMsg && (
                         <Alert severity="error" sx={{ mb: 2 }}>{errorMsg}</Alert>
                     )}
 
-                    <Button
-                        variant="contained"
-                        size="large"
-                        fullWidth
-                        disabled={loadingPayment || (remainingDue <= 0 && !showSuccessPopup)} // Allow button if success to handle "Finish" flow logic if needed, but actually we use a popup
-                        onClick={handleSubmit}
-                        sx={{ py: 1.5, fontSize: '1.1rem', fontWeight: 600 }}
-                    >
-                        {loadingPayment ? 'Processing...' : `Pay $${remainingDue.toFixed(2)}`}
-                    </Button>
+                    {/* Default Pay Button for Non-Stripe Methods */}
+                    {paymentMethod !== 'card' && (
+                        <Button
+                            variant="contained"
+                            size="large"
+                            fullWidth
+                            disabled={loadingPayment || (remainingDue <= 0 && !showSuccessPopup)}
+                            onClick={handleSubmit}
+                            sx={{ py: 1.5, fontSize: '1.1rem', fontWeight: 600 }}
+                        >
+                            {loadingPayment ? 'Processing...' : `Pay $${remainingDue.toFixed(2)}`}
+                        </Button>
+                    )}
                 </Box>
             </DialogContent>
 
@@ -308,4 +361,83 @@ const PaymentDialog = ({ open, order, onClose }: PaymentDialogProps) => {
     );
 };
 
+// Sub-component for Stripe to use 'useStripe' hook context
+const StripePaymentSection = ({
+    amount,
+    order,
+    onSuccess,
+    onError,
+    api
+}: {
+    amount: number,
+    order: Order | null,
+    onSuccess: () => void,
+    onError: (msg: string) => void,
+    api: any
+}) => {
+    const stripe = useStripe();
+    const elements = useElements();
+    const [processing, setProcessing] = useState(false);
+    const [isReady, setIsReady] = useState(false);
+
+    const handleSubmit = async () => {
+        if (!stripe || !elements || !order) return;
+        setProcessing(true);
+        onError(''); // Clear prev errors
+
+        try {
+            const { error, paymentIntent } = await stripe.confirmPayment({
+                elements,
+                redirect: 'if_required',
+            });
+
+            if (error) {
+                console.error("Stripe confirm error:", error);
+                onError(error.message ?? 'Payment failed');
+                return;
+            }
+
+            if (paymentIntent?.status === 'succeeded') {
+                // Record payment in backend
+                // Ensure amount is exactly what was intended, rounded to 2 decimals
+                const validAmount = Number(amount.toFixed(2));
+
+                await api.createPayment(order.id!, {
+                    amount: validAmount,
+                    paymentMethod: PaymentMethod.PaymentCard,
+                    currency: 'USD',
+                    paymentToken: paymentIntent.id,
+                });
+                onSuccess();
+            }
+        } catch (err: any) {
+            console.error("Payment exception:", err);
+            // Show more detailed error from backend if available
+            const msg = err.response?.data?.error || err.message || 'Unexpected payment error';
+            onError(msg);
+        } finally {
+            setProcessing(false);
+        }
+    };
+
+    return (
+        <Box>
+            <Box sx={{ mb: 2, p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
+                <PaymentElement onReady={() => setIsReady(true)} />
+            </Box>
+            <Button
+                variant="contained"
+                size="large"
+                fullWidth
+                disabled={!stripe || !elements || !isReady || processing || amount <= 0}
+                onClick={handleSubmit}
+                sx={{ py: 1.5, fontSize: '1.1rem', fontWeight: 600 }}
+            >
+                {processing ? 'Processing...' : `Pay $${amount.toFixed(2)} with Card`}
+            </Button>
+        </Box>
+    );
+};
+
 export default PaymentDialog;
+

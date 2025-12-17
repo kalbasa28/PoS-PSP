@@ -8,7 +8,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import HistoryIcon from '@mui/icons-material/History';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
-import { calculateTotalFromOrder } from '../../utils/orderCalculations'; 
+import { calculateTotalFromOrder } from '../../utils/orderCalculations';
 
 
 interface CurrentOrdersSidebarProps {
@@ -16,6 +16,7 @@ interface CurrentOrdersSidebarProps {
   selectedOrder: Order | null;
   onSelectOrder: (order: Order) => void;
   loading: boolean;
+  onRefresh?: () => void;
 }
 
 const CurrentOrdersSidebar = ({
@@ -23,6 +24,7 @@ const CurrentOrdersSidebar = ({
   selectedOrder,
   onSelectOrder,
   loading,
+  onRefresh,
 }: CurrentOrdersSidebarProps) => {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
@@ -146,7 +148,10 @@ const CurrentOrdersSidebar = ({
       <PaymentDialog
         open={paymentOpen}
         order={paymentOrder}
-        onClose={() => setPaymentOpen(false)}
+        onClose={() => {
+          setPaymentOpen(false);
+          if (onRefresh) onRefresh();
+        }}
       />
     </Box>
   );

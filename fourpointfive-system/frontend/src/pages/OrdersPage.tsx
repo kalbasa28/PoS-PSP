@@ -111,6 +111,7 @@ const OrdersPage = ({ selectedOrder, setSelectedOrder }: OrdersPageProps) => {
                   selectedOrder={selectedOrder}
                   onSelectOrder={handleSelectOrder}
                   loading={loading}
+                  onRefresh={loadOrders}
                 />
               </Box>
             </Paper>
