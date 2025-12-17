@@ -269,10 +269,22 @@ else:
         },
 
         "loggers": {
+            "apps": {
+                "handlers": ["file_json", "console", "mail_admins"],
+                "level": "INFO",
+                "propagate": False,
+            },
+
+            "django": {
+                "handlers": [],
+                "level": "CRITICAL",
+                "propagate": False,
+            },
+
             "django.request": {
-                "handlers": ["mail_admins"],
+                "handlers": [],
                 "level": "ERROR",
-                "propagate": True,
+                "propagate": False,
             },
 
             "django.server": {
@@ -283,8 +295,8 @@ else:
         },
 
         "root": {
-            "handlers": ["file_json", "console"],
-            "level": "INFO",
+            "handlers": [],
+            "level": "CRITICAL",
         },
     }
 
