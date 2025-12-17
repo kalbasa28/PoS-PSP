@@ -30,7 +30,7 @@ interface PaymentDialogProps {
     onClose: () => void;
 }
 
-const stripePromise = loadStripe("pk_test_51SPOYDGWCrWNhcwaIzw4uFEMXRRRSQDk5JP9tDNgFBW3VxXA3wenCqn1rUiNyOnQg3JaQx01xSZ0QtQ8pMJnZ1jU009wr4EPIB"); // PUBLIC KEY
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
 
 const PaymentDialog = ({ open, order: externalOrder, onClose }: PaymentDialogProps) => {
