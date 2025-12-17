@@ -129,7 +129,7 @@ class OrderTests(TestCase):
     def test_create_order_success(self):
         response = self.client.post('/orders/', 
             data=json.dumps({
-                'business_id': str(self.business.id),
+                'businessId': str(self.business.id),
                 'table': 5,
                 'location': 'Main Hall'
             }),
@@ -147,7 +147,7 @@ class OrderTests(TestCase):
     def test_create_order_with_discount(self):
         response = self.client.post('/orders/', 
             data=json.dumps({
-                'business_id': str(self.business.id),
+                'businessId': str(self.business.id),
                 'discountCode': 'ORDER10'
             }),
             content_type='application/json',
@@ -171,7 +171,7 @@ class OrderTests(TestCase):
         self.assertEqual(response.status_code, 400)
     
     def test_create_order_unauthorized(self):
-        response = self.client.post('/orders/', 
+        response = self.client.post('/orders/',
             data=json.dumps({
                 'business_id': str(self.business.id)
             }),
