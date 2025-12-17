@@ -1,3 +1,4 @@
+import structlog
 from decimal import Decimal
 from datetime import datetime
 from django.db import transaction
@@ -23,6 +24,8 @@ from .serializers import (
 )
 from apps.payments.serializers import ReceiptSerializer
 
+# Perhaps the location should be hashed in logs
+log = structlog.get_logger(__name__)
 
 @api_view(['POST', 'GET'])
 @require_auth
@@ -30,12 +33,25 @@ def orders(request):
     if request.method == 'POST':
         serializer = CreateOrderSerializer(data=request.data)
         if not serializer.is_valid():
+            log.warning(
+                "order_create_validation_failed",
+                errors=serializer.errors,
+            )
+
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
         data = serializer.validated_data
         employee = request.employee
         
         if employee.role != 'superadmin' and str(employee.business_id) != str(data['businessId']):
+            log.warning(
+                "order_create_forbidden_cross_business",
+                employee_id=str(employee.id),
+                employee_business_id=str(employee.business_id),
+                requested_business_id=str(data["businessId"]),
+                role=employee.role,
+            )
+
             return Response(
                 {'detail': 'Cannot create order for another business'},
                 status=status.HTTP_403_FORBIDDEN
@@ -50,11 +66,23 @@ def orders(request):
                     scope='order'
                 )
                 if discount.expiration and discount.expiration < timezone.now():
+                    log.warning(
+                        "order_create_discount_expired",
+                        business_id=str(data["businessId"]),
+                        discount_code=data["discountCode"],
+                    )
+
                     return Response(
                         {'detail': 'Discount code has expired'},
                         status=status.HTTP_400_BAD_REQUEST
                     )
             except Discount.DoesNotExist:
+                log.warning(
+                    "order_create_invalid_discount_code",
+                    business_id=str(data["businessId"]),
+                    discount_code=data["discountCode"],
+                )
+
                 return Response(
                     {'detail': 'Invalid discount code'},
                     status=status.HTTP_400_BAD_REQUEST
@@ -70,6 +98,17 @@ def orders(request):
             total_due=Decimal('0.00'),
             total_paid=Decimal('0.00'),
             order_closed=False
+        )
+
+        log.info(
+            "order_created",
+            order_id=str(order.id),
+            business_id=str(order.business_id),
+            created_by_employee_id=str(employee.id),
+            role=employee.role,
+            has_discount=bool(discount),
+            table=order.table,
+            location=order.location,
         )
         
         serializer = OrderSerializer(order)
@@ -137,6 +176,29 @@ def orders(request):
         items = queryset[offset:offset + limit]
         
         serializer = OrderSerializer(items, many=True)
+
+        log.info(
+            "orders_listed",
+            employee_id=str(employee.id),
+            business_id=str(employee.business_id),
+            role=employee.role,
+            total=total,
+            returned=len(items),
+            limit=limit,
+            offset=offset,
+            filters={
+                "businessId": request.query_params.get("businessId"),
+                "status": request.query_params.get("status"),
+                "location": bool(request.query_params.get("location")),
+                "table": request.query_params.get("table"),
+                "from_date": request.query_params.get("from_date"),
+                "to_date": request.query_params.get("to_date"),
+                "min_total": request.query_params.get("min_total"),
+                "max_total": request.query_params.get("max_total"),
+            },
+            sort_by=sort_by,
+            sort_order=sort_order,
+        )
         
         return Response({
             'meta': {
@@ -157,12 +219,28 @@ def order_detail(request, order_id):
     try:
         order = Order.objects.get(id=order_id)
     except Order.DoesNotExist:
+        log.warning(
+            "order_not_found",
+            order_id=str(order_id),
+            employee_id=str(employee.id),
+            action="order_detail",
+        )
+
         return Response(
             {'detail': 'Order not found'},
             status=status.HTTP_404_NOT_FOUND
         )
     
     if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        log.warning(
+            "order_access_forbidden_cross_business",
+            order_id=str(order.id),
+            employee_id=str(employee.id),
+            employee_business_id=str(employee.business_id),
+            order_business_id=str(order.business_id),
+            action="order_detail",
+        )
+
         return Response(
             {'detail': 'Cannot access order from another business'},
             status=status.HTTP_403_FORBIDDEN
@@ -174,6 +252,12 @@ def order_detail(request, order_id):
     
     elif request.method == 'PATCH':
         if order.status != 'Unpaid':
+            log.warning(
+                "order_update_conflict_closed_cannot_modify",
+                order_id=str(order.id),
+                status=order.status,
+            )
+
             return Response(
                 {'detail': 'Order is closed, cannot modify'},
                 status=status.HTTP_409_CONFLICT
@@ -181,6 +265,12 @@ def order_detail(request, order_id):
         
         serializer = UpdateOrderSerializer(data=request.data)
         if not serializer.is_valid():
+            log.warning(
+                "order_update_validation_failed",
+                order_id=str(order.id),
+                errors=serializer.errors,
+            )
+
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
         data = serializer.validated_data
@@ -200,12 +290,26 @@ def order_detail(request, order_id):
                         scope='order'
                     )
                     if discount.expiration and discount.expiration < timezone.now():
+                        log.warning(
+                            "order_update_discount_expired",
+                            order_id=str(order.id),
+                            business_id=str(order.business_id),
+                            discount_code=data["discountCode"],
+                        )
+
                         return Response(
                             {'detail': 'Discount code has expired'},
                             status=status.HTTP_400_BAD_REQUEST
                         )
                     order.discount = discount
                 except Discount.DoesNotExist:
+                    log.warning(
+                        "order_update_invalid_discount_code",
+                        order_id=str(order.id),
+                        business_id=str(order.business_id),
+                        discount_code=data["discountCode"],
+                    )
+
                     return Response(
                         {'detail': 'Invalid discount code'},
                         status=status.HTTP_400_BAD_REQUEST
@@ -226,6 +330,13 @@ def order_detail(request, order_id):
                     )
                     order.service_charge_config = service_charge
                 except ServiceChargeConfig.DoesNotExist:
+                    log.warning(
+                        "order_update_invalid_service_charge_config",
+                        order_id=str(order.id),
+                        business_id=str(order.business_id),
+                        service_charge_id=str(data.get("serviceChargeId")),
+                    )
+
                     return Response(
                         {'detail': 'Invalid service charge configuration'},
                         status=status.HTTP_400_BAD_REQUEST
@@ -235,12 +346,26 @@ def order_detail(request, order_id):
         
         _recalculate_order_totals(order)
         order.save()
+
+        log.info(
+            "order_updated",
+            order_id=str(order.id),
+            business_id=str(order.business_id),
+            updated_fields=list(data.keys()),
+            updated_by_employee_id=str(employee.id),
+        )
         
         serializer = OrderSerializer(order)
         return Response(serializer.data)
     
     elif request.method == 'DELETE':
         if order.status != 'Unpaid':
+            log.warning(
+                "order_cancel_conflict_not_unpaid_cannot_cancel_or_closed",
+                order_id=str(order.id),
+                status=order.status
+            )
+
             return Response(
                 {'detail': 'Cannot cancel paid or closed order'},
                 status=status.HTTP_409_CONFLICT
@@ -255,6 +380,13 @@ def order_detail(request, order_id):
         order.order_closed = True
         order.closed_at = timezone.now()
         order.save()
+
+        log.info(
+            "order_cancelled",
+            order_id=str(order.id),
+            business_id=str(order.business_id),
+            cancelled_by_employee_id=str(employee.id),
+        )
         
         serializer = OrderSerializer(order)
         return Response(serializer.data)
@@ -268,18 +400,40 @@ def add_order_item(request, order_id):
     try:
         order = Order.objects.get(id=order_id)
     except Order.DoesNotExist:
+        log.warning(
+            "order_not_found",
+            order_id=str(order_id),
+            employee_id=str(employee.id),
+            action="add_item",
+        )
+
         return Response(
             {'detail': 'Order not found'},
             status=status.HTTP_404_NOT_FOUND
         )
     
     if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        log.warning(
+            "order_access_forbidden_cross_business",
+            order_id=str(order.id),
+            employee_id=str(employee.id),
+            employee_business_id=str(employee.business_id),
+            order_business_id=str(order.business_id),
+            action="add_item",
+        )
+
         return Response(
             {'detail': 'Cannot access order from another business'},
             status=status.HTTP_403_FORBIDDEN
         )
     
     if order.status != 'Unpaid':
+        log.warning(
+            "order_item_add_conflict_closed_cannot_add_items",
+            order_id=str(order.id),
+            status=order.status
+        )
+
         return Response(
             {'detail': 'Order is closed, cannot add items'},
             status=status.HTTP_409_CONFLICT
@@ -287,6 +441,12 @@ def add_order_item(request, order_id):
     
     serializer = AddOrderItemSerializer(data=request.data)
     if not serializer.is_valid():
+        log.warning(
+            "order_item_add_validation_failed",
+            order_id=str(order.id),
+            errors=serializer.errors
+        )
+
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
     data = serializer.validated_data
@@ -296,11 +456,25 @@ def add_order_item(request, order_id):
         try:
             inventory = ItemInventory.objects.get(id=data['inventoryId'])
             if inventory.quantity_usable < data['quantity']:
+                log.warning(
+                    "order_item_add_insufficient_inventory",
+                    order_id=str(order.id),
+                    inventory_id=str(inventory.id),
+                    requested_qty=int(data["quantity"]),
+                    quantity_usable=int(inventory.quantity_usable),
+                )
+
                 return Response(
                     {'detail': 'Insufficient inventory'},
                     status=status.HTTP_400_BAD_REQUEST
                 )
         except ItemInventory.DoesNotExist:
+            log.warning(
+                "order_item_add_inventory_not_found",
+                order_id=str(order.id),
+                inventory_id=str(data.get("inventoryId")),
+            )
+
             return Response(
                 {'detail': 'Inventory not found'},
                 status=status.HTTP_400_BAD_REQUEST
@@ -311,6 +485,12 @@ def add_order_item(request, order_id):
         try:
             variation = ItemVariation.objects.get(id=data['variationId'])
         except ItemVariation.DoesNotExist:
+            log.warning(
+                "order_item_add_variation_not_found",
+                order_id=str(order.id),
+                variation_id=str(data.get("variationId")),
+            )
+
             return Response(
                 {'detail': 'Variation not found'},
                 status=status.HTTP_400_BAD_REQUEST
@@ -325,11 +505,24 @@ def add_order_item(request, order_id):
                 scope='item'
             )
             if discount.expiration and discount.expiration < timezone.now():
+                log.warning(
+                    "order_item_add_discount_expired",
+                    order_id=str(order.id),
+                    discount_code=data["discountCode"],
+                )
+
                 return Response(
                     {'detail': 'Discount code has expired'},
                     status=status.HTTP_400_BAD_REQUEST
                 )
         except Discount.DoesNotExist:
+            log.warning(
+                "order_item_add_invalid_discount_code",
+                order_id=str(order.id),
+                business_id=str(order.business_id),
+                discount_code=data["discountCode"],
+            )
+
             return Response(
                 {'detail': 'Invalid discount code'},
                 status=status.HTTP_400_BAD_REQUEST
@@ -361,6 +554,19 @@ def add_order_item(request, order_id):
     
     from .serializers import OrderItemSerializer
     serializer = OrderItemSerializer(order_item)
+
+    log.info(
+        "order_item_added",
+        order_id=str(order.id),
+        order_item_id=str(order_item.id),
+        business_id=str(order.business_id),
+        added_by_employee_id=str(employee.id),
+        quantity=int(order_item.quantity),
+        inventory_id=str(getattr(order_item.inventory, "id", "")) or None,
+        has_discount=bool(order_item.discount),
+        has_variation=bool(order_item.item_var),
+    )
+
     return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -372,18 +578,41 @@ def order_item_detail(request, order_id, item_id):
     try:
         order = Order.objects.get(id=order_id)
     except Order.DoesNotExist:
+        log.warning(
+            "order_not_found",
+            order_id=str(order_id),
+            employee_id=str(employee.id),
+            action="order_item_detail",
+        )
+
         return Response(
             {'detail': 'Order not found'},
             status=status.HTTP_404_NOT_FOUND
         )
     
     if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        log.warning(
+            "order_access_forbidden_cross_business",
+            order_id=str(order.id),
+            employee_id=str(employee.id),
+            employee_business_id=str(employee.business_id),
+            order_business_id=str(order.business_id),
+            action="order_item_detail",
+        )
+
         return Response(
             {'detail': 'Cannot access order from another business'},
             status=status.HTTP_403_FORBIDDEN
         )
     
     if order.status != 'Unpaid':
+        log.warning(
+            "order_item_modify_conflict_closed_cannot_modify",
+            order_id=str(order.id),
+            status=order.status,
+            employee_id=str(employee.id),
+        )
+
         return Response(
             {'detail': 'Order is closed, cannot modify items'},
             status=status.HTTP_409_CONFLICT
@@ -392,6 +621,13 @@ def order_item_detail(request, order_id, item_id):
     try:
         order_item = OrderItem.objects.get(id=item_id, order=order)
     except OrderItem.DoesNotExist:
+        log.warning(
+            "order_item_not_found",
+            order_id=str(order.id),
+            item_id=str(item_id),
+            employee_id=str(employee.id),
+        )
+
         return Response(
             {'detail': 'Order item not found'},
             status=status.HTTP_404_NOT_FOUND
@@ -400,11 +636,18 @@ def order_item_detail(request, order_id, item_id):
     if request.method == 'PATCH':
         serializer = UpdateOrderItemSerializer(data=request.data)
         if not serializer.is_valid():
+            log.warning(
+                "order_item_update_validation_failed",
+                order_id=str(order.id),
+                item_id=str(order_item.id),
+                errors=serializer.errors,
+            )
+
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
         data = serializer.validated_data
 
-        print("PATCH DATA: ", data)
+        print("PATCH DATA: ", data) # is this really needed?
         
         with transaction.atomic():
             if 'quantity' in data:
@@ -414,6 +657,15 @@ def order_item_detail(request, order_id, item_id):
                 if order_item.inventory:
                     quantity_diff = new_quantity - old_quantity
                     if quantity_diff > 0 and order_item.inventory.quantity_usable < quantity_diff:
+                        log.warning(
+                            "order_item_update_insufficient_inventory",
+                            order_id=str(order.id),
+                            item_id=str(order_item.id),
+                            inventory_id=str(order_item.inventory.id),
+                            quantity_diff=int(quantity_diff),
+                            quantity_usable=int(order_item.inventory.quantity_usable),
+                        )
+
                         return Response(
                             {'detail': 'Insufficient inventory'},
                             status=status.HTTP_400_BAD_REQUEST
@@ -432,12 +684,26 @@ def order_item_detail(request, order_id, item_id):
                             scope='item'
                         )
                         if discount.expiration and discount.expiration < timezone.now():
+                            log.warning(
+                                "order_item_update_discount_expired",
+                                order_id=str(order.id),
+                                item_id=str(order_item.id),
+                                discount_code=data["discountCode"],
+                            )
+
                             return Response(
                                 {'detail': 'Discount code has expired'},
                                 status=status.HTTP_400_BAD_REQUEST
                             )
                         order_item.discount = discount
                     except Discount.DoesNotExist:
+                        log.warning(
+                            "order_item_update_invalid_discount_code",
+                            order_id=str(order.id),
+                            item_id=str(order_item.id),
+                            discount_code=data["discountCode"]
+                        )
+
                         return Response(
                             {'detail': 'Invalid discount code'},
                             status=status.HTTP_400_BAD_REQUEST
@@ -452,6 +718,15 @@ def order_item_detail(request, order_id, item_id):
             
             _recalculate_item_totals(order_item)
             order_item.save()
+
+            log.info(
+                "order_item_updated",
+                order_id=str(order.id),
+                item_id=str(order_item.id),
+                business_id=str(order.business_id),
+                updated_by_employee_id=str(employee.id),
+                updated_fields=list(data.keys()),
+            )
             
             _recalculate_order_totals(order)
             order.save()
@@ -461,6 +736,10 @@ def order_item_detail(request, order_id, item_id):
         return Response(serializer.data)
     
     elif request.method == 'DELETE':
+        deleted_item_id = str(order_item.id)
+        deleted_inventory_id = str(order_item.inventory.id) if order_item.inventory else None
+        deleted_quantity = int(order_item.quantity)
+
         with transaction.atomic():
             if order_item.inventory:
                 order_item.inventory.quantity_reserved -= order_item.quantity
@@ -470,6 +749,16 @@ def order_item_detail(request, order_id, item_id):
             
             _recalculate_order_totals(order)
             order.save()
+
+            log.info(
+                "order_item_deleted",
+                order_id=str(order.id),
+                business_id=str(order.business_id),
+                deleted_by_employee_id=str(employee.id),
+                item_id=deleted_item_id,
+                inventory_id=deleted_inventory_id,
+                quantity=deleted_quantity,
+            )
         
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -482,18 +771,40 @@ def create_payment(request, order_id):
     try:
         order = Order.objects.get(id=order_id)
     except Order.DoesNotExist:
+        log.warning(
+            "order_not_found",
+            order_id=str(order_id),
+            employee_id=str(employee.id),
+            action="create_payment"
+        )
+
         return Response(
             {'detail': 'Order not found'},
             status=status.HTTP_404_NOT_FOUND
         )
-    
+
     if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        log.warning(
+            "order_access_forbidden_cross_business",
+            order_id=str(order.id),
+            employee_id=str(employee.id),
+            employee_business_id=str(employee.business_id),
+            order_business_id=str(order.business_id),
+            action="create_payment",
+        )
+
         return Response(
             {'detail': 'Cannot access order from another business'},
             status=status.HTTP_403_FORBIDDEN
         )
     
     if order.status != 'Unpaid':
+        log.warning(
+            "payment_create_conflict_order_already_closed",
+            order_id=str(order.id),
+            status=order.status,
+        )
+
         return Response(
             {'detail': 'Order is already closed'},
             status=status.HTTP_409_CONFLICT
@@ -501,17 +812,37 @@ def create_payment(request, order_id):
     
     serializer = CreatePaymentSerializer(data=request.data)
     if not serializer.is_valid():
+        log.warning(
+            "payment_create_validation_failed",
+            order_id=str(order.id),
+            errors=serializer.errors,
+        )
+
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
     data = serializer.validated_data
     
     if data['amount'] <= 0:
+        log.warning(
+            "payment_create_non_positive_amount",
+            order_id=str(order.id),
+            amount=str(data["amount"]),
+        )
+
         return Response(
             {'detail': 'Payment amount must be greater than 0'},
             status=status.HTTP_400_BAD_REQUEST
         )
     
     if order.total_paid + data['amount'] > order.total_due:
+        log.warning(
+            "payment_create_exceeds_remaining_balance",
+            order_id=str(order.id),
+            amount=str(data["amount"]),
+            total_paid=str(order.total_paid),
+            total_due=str(order.total_due),
+        )
+
         return Response(
             {'detail': 'Payment exceeds remaining balance'},
             status=status.HTTP_400_BAD_REQUEST
@@ -528,6 +859,17 @@ def create_payment(request, order_id):
         )
         
         order.total_paid += data['amount']
+
+        log.info(
+            "payment_created",
+            payment_id=str(payment.id),
+            order_id=str(order.id),
+            business_id=str(order.business_id),
+            created_by_employee_id=str(employee.id),
+            amount=str(payment.amount),
+            payment_method=payment.payment_method,
+            currency=payment.currency,
+        )
         
         if order.total_paid >= order.total_due:
             order.status = 'Paid'
@@ -541,6 +883,16 @@ def create_payment(request, order_id):
                     item.inventory.save()
         
         order.save()
+
+        if order.status == "Paid":
+            log.info(
+                "order_paid_and_closed",
+                order_id=str(order.id),
+                business_id=str(order.business_id),
+                closed_at=order.closed_at.isoformat() if order.closed_at else None,
+                total_due=str(order.total_due),
+                total_paid=str(order.total_paid),
+            )
     
     from apps.payments.serializers import PaymentSerializer
     serializer = PaymentSerializer(payment)
@@ -555,18 +907,40 @@ def refund_payment(request, order_id):
     try:
         order = Order.objects.get(id=order_id)
     except Order.DoesNotExist:
+        log.warning(
+            "order_not_found",
+            order_id=str(order_id),
+            employee_id=str(employee.id),
+            action="refund",
+        )
+
         return Response(
             {'detail': 'Order not found'},
             status=status.HTTP_404_NOT_FOUND
         )
-    
+
     if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        log.warning(
+            "order_access_forbidden_cross_business",
+            order_id=str(order.id),
+            employee_id=str(employee.id),
+            employee_business_id=str(employee.business_id),
+            order_business_id=str(order.business_id),
+            action="refund",
+        )
+
         return Response(
             {'detail': 'Cannot access order from another business'},
             status=status.HTTP_403_FORBIDDEN
         )
     
     if order.status != 'Paid':
+        log.warning(
+            "refund_conflict_not_paid",
+            order_id=str(order.id),
+            status=order.status
+        )
+
         return Response(
             {'detail': 'Only paid orders can be refunded'},
             status=status.HTTP_409_CONFLICT
@@ -574,11 +948,24 @@ def refund_payment(request, order_id):
     
     serializer = RefundRequestSerializer(data=request.data)
     if not serializer.is_valid():
+        log.warning(
+            "refund_validation_failed",
+            order_id=str(order.id),
+            errors=serializer.errors,
+        )
+
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
     data = serializer.validated_data
     
     if data['amount'] > order.total_paid:
+        log.warning(
+            "refund_amount_exceeds_paid",
+            order_id=str(order.id),
+            amount=str(data["amount"]),
+            total_paid=str(order.total_paid),
+        )
+
         return Response(
             {'detail': 'Refund amount exceeds paid amount'},
             status=status.HTTP_409_CONFLICT
@@ -593,6 +980,12 @@ def refund_payment(request, order_id):
                 payment.status = 'refunded'
                 payment.save()
             except Payment.DoesNotExist:
+                log.warning(
+                    "refund_payment_not_found",
+                    order_id=str(order.id),
+                    payment_id=str(payment_id),
+                )
+
                 return Response(
                     {'detail': 'Payment not found'},
                     status=status.HTTP_400_BAD_REQUEST
@@ -608,6 +1001,17 @@ def refund_payment(request, order_id):
             order.status = 'AwaitingRefund'
         
         order.save()
+
+        log.info(
+            "refund_processed",
+            order_id=str(order.id),
+            business_id=str(order.business_id),
+            processed_by_employee_id=str(employee.id),
+            amount=str(data["amount"]),
+            payment_id=str(payment_id) if payment_id else None,
+            new_status=order.status,
+            reason=data.get("reason") or None,
+        )
     
     return Response({
         'refundedAmount': float(data['amount']),
@@ -623,18 +1027,40 @@ def get_receipt(request, order_id):
     try:
         order = Order.objects.get(id=order_id)
     except Order.DoesNotExist:
+        log.warning(
+            "order_not_found",
+            order_id=str(order_id),
+            employee_id=str(employee.id),
+            action="get_receipt",
+        )
+
         return Response(
             {'detail': 'Order not found'},
             status=status.HTTP_404_NOT_FOUND
         )
-    
+
     if employee.role != 'superadmin' and str(employee.business_id) != str(order.business_id):
+        log.warning(
+            "order_access_forbidden_cross_business",
+            order_id=str(order.id),
+            employee_id=str(employee.id),
+            employee_business_id=str(employee.business_id),
+            order_business_id=str(order.business_id),
+            action="get_receipt",
+        )
+
         return Response(
             {'detail': 'Cannot access order from another business'},
             status=status.HTTP_403_FORBIDDEN
         )
     
     if order.status not in ['Paid', 'Refunded', 'AwaitingRefund']:
+        log.warning(
+            "receipt_unavailable_closed_order",
+            order_id=str(order.id),
+            status=order.status,
+        )
+
         return Response(
             {'detail': 'Receipt only available for closed orders'},
             status=status.HTTP_400_BAD_REQUEST
@@ -643,6 +1069,12 @@ def get_receipt(request, order_id):
     try:
         business = BusinessInfo.objects.get(id=order.business_id)
     except BusinessInfo.DoesNotExist:
+        log.warning(
+            "receipt_business_not_found",
+            order_id=str(order.id),
+            business_id=str(order.business_id)
+        )
+
         business = None
     
     receipt, created = Receipt.objects.get_or_create(
@@ -658,6 +1090,15 @@ def get_receipt(request, order_id):
         receipt.save()
     
     serializer = ReceiptSerializer(receipt)
+
+    log.info(
+        "receipt_returned",
+        receipt_id=str(receipt.id),
+        order_id=str(order.id),
+        business_id=str(order.business_id),
+        created=bool(created),
+    )
+
     return Response(serializer.data)
 
 
@@ -732,6 +1173,17 @@ def list_available_items(request):
             'quantityReserved': inventory.quantity_reserved,
             'unit': inventory.unit,
         })
+
+    log.info(
+        "available_items_listed",
+        employee_id=str(employee.id),
+        business_id=str(employee.business_id),
+        total=total,
+        returned=len(result_items),
+        limit=limit,
+        offset=offset,
+        name_filter_provided=bool(name),
+    )
 
     return Response({
         'meta': {

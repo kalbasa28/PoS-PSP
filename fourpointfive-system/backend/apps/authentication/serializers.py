@@ -9,6 +9,7 @@ class EmployeeResponseSerializer(serializers.ModelSerializer):
     business_id = serializers.UUIDField()
     employedFrom = serializers.DateField(source='employed_from')
     employedTo = serializers.DateField(source='employed_to', required=False, allow_null=True)
+    # Might be a bad idea to expose the password hash (even if it's just the hash)
     passwordHash = serializers.CharField(source='password_hash', read_only=True)
     firstName = serializers.CharField(source='first_name')
     lastName = serializers.CharField(source='last_name')

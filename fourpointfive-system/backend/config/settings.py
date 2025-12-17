@@ -12,7 +12,14 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import structlog
+import logging
+import os
+import sys
 from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -41,6 +48,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
+    'django_structlog',
+
     'rest_framework',
     'corsheaders',
 
@@ -65,6 +74,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'django_structlog.middlewares.RequestMiddleware',
     'apps.authentication.middleware.JWTAuthenticationMiddleware',
 ]
 
@@ -194,3 +204,109 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# If sending to email is not needed
+#if DEBUG:
+#    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+SEND_ADMIN_EMAILS = os.getenv("SEND_ADMIN_EMAILS", "false").lower() == "true"
+EMAIL_HOST = os.getenv("EMAIL_HOST")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", 587))
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+
+ADMINS = [
+    ("Backend Admin", os.getenv("DJANGO_ADMIN_EMAIL")),
+]
+
+LOG_DIR = BASE_DIR / "logs"
+LOG_DIR.mkdir(exist_ok=True)
+
+TESTING = "test" in sys.argv
+
+if TESTING:
+    # Or maybe we could save it in a separate file?
+    logging.disable(logging.CRITICAL)
+else:
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+
+        "formatters": {
+            "json_file": {
+                "()": "pythonjsonlogger.jsonlogger.JsonFormatter",
+                "fmt": "%(asctime)s %(levelname)s %(name)s %(request_id)s",
+            },
+            "json_console": {
+                "()": structlog.stdlib.ProcessorFormatter,
+                "processor": structlog.processors.JSONRenderer(),
+            },
+        },
+
+        "handlers": {
+            "file_json": {
+                "class": "logging.handlers.TimedRotatingFileHandler",
+                "filename": str(LOG_DIR / "app.json"),
+                "when": "midnight", # name of yesterday's file will be changed
+                "interval": 1, # daily rotation
+                "backupCount": 14,
+                "formatter": "json_file",
+                "level": "INFO",
+            },
+
+            "console": {
+                "class": "logging.StreamHandler",
+                "formatter": "json_console",
+                "level": "WARNING",
+            },
+
+            "mail_admins": {
+                "class": "config.logging.ConditionalAdminEmailHandler",
+                "level": "ERROR",
+            },
+        },
+
+        "loggers": {
+            "apps": {
+                "handlers": ["file_json", "console", "mail_admins"],
+                "level": "INFO",
+                "propagate": False,
+            },
+
+            "django": {
+                "handlers": [],
+                "level": "CRITICAL",
+                "propagate": False,
+            },
+
+            "django.request": {
+                "handlers": [],
+                "level": "ERROR",
+                "propagate": False,
+            },
+
+            "django.server": {
+                "handlers": [],
+                "level": "CRITICAL",
+                "propagate": False,
+            },
+        },
+
+        "root": {
+            "handlers": [],
+            "level": "CRITICAL",
+        },
+    }
+
+structlog.configure(
+    processors=[
+        structlog.contextvars.merge_contextvars,
+        structlog.stdlib.filter_by_level,
+        structlog.processors.format_exc_info,
+        structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
+    ],
+    logger_factory=structlog.stdlib.LoggerFactory(),
+    cache_logger_on_first_use=True,
+)
