@@ -46,6 +46,10 @@ Some HTTP responses (mostly 400 or 404) were not explicitly defined in the API s
 
 In the API specification, some fields were not listed as required but were also not marked as nullable (e.g. website, vatCode, postalCode). To resolve inconsistency, we updated these fields to be nullable where appropriate.
 
+### 9. businessId vs business_id
+
+Changed parameter names from business_id to businessId to align with others
+
 ## What could have been done better?
 
 ### 1. Inventory management flow
@@ -67,6 +71,10 @@ Instead of having to navigate Modify Order → Payment, we took liberty to simpl
 ### 5. Changed the Tip managment
 
 Made the “Tip” section more noticeable and added default percentages to provide a quick selection to encourage clients to leave a tip.
+
+### 6. OrderItem handling
+
+In the specification, order items do not have their own endpoints, meaning they would be fully static. We worked around it by using a modified inventory flow for item creation, however, since inventory items do not share the same fields as order items it caused some issues. Most likely a separate product endpoint should have been present from which order item fields would be derived.
 
 ## Visual Comparisons
 
