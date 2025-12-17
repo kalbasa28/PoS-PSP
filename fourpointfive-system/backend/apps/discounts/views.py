@@ -46,14 +46,14 @@ def discounts(request):
 
             serializer.save()
 
-            discount_serializer = serializer.instance
+            discount_instance = serializer.instance
             log.info(
                 "discount_created",
-                discount_id=str(discount_serializer.id),
-                business_id=str(discount_serializer.business_id),
-                percentage=discount_serializer.percentage,
-                scope=discount_serializer.scope,
-                expiration=str(discount_serializer.expiration),
+                discount_id=str(discount_instance.id),
+                business_id=str(discount_instance.business_id),
+                percentage=discount_instance.percentage,
+                scope=discount_instance.scope,
+                expiration=str(discount_instance.expiration),
             )
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
