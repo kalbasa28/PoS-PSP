@@ -1,5 +1,4 @@
 import structlog
-from apps.employees.models import Employee
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
@@ -19,7 +18,6 @@ def businesses(request):
                 serializer.save()
 
                 business_instance = serializer.instance
-                Employee.objects.filter(id=business_instance.owner_id).update(business_id=business_instance.id)
                 log.info(
                     "business_created",
                     business_id=str(business_instance.id),

@@ -2,7 +2,6 @@ from rest_framework import serializers
 from .models import Employee
 
 class EmployeeSerializer(serializers.ModelSerializer):
-    businessId = serializers.UUIDField(source='business_id', required=False, allow_null=True)
     passwordHash = serializers.CharField(source='password_hash')
     firstName = serializers.CharField(source='first_name')
     lastName = serializers.CharField(source='last_name')
@@ -14,7 +13,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
         model = Employee
         fields = [
             'id',
-            'businessId',
+            'business_id',
             'username',
             'passwordHash',
             'firstName',
@@ -25,14 +24,14 @@ class EmployeeSerializer(serializers.ModelSerializer):
             'employedTo',
             'role'
         ]  
-        read_only_fields = ('id', 'businessId', 'employedFrom')
+        read_only_fields = ('id', 'business_id', 'employedFrom')
 
 class EmployeeCreateSerializer(serializers.ModelSerializer):
     # business_id should not be required (unlike it is specified in the YAML) because a superadmin needs to be able to
     # create a business that requires an employee with an owner role to be assigned to it.
     # But how can a superadmin create an owner, if one must always belong to a business (before the business exists)?
     # This solves that bootstrap problem.
-    businessId = serializers.UUIDField(source='business_id', required=False, allow_null=True)
+    business_id = serializers.UUIDField(required=False, allow_null=True)
 
     password = serializers.CharField(write_only=True)
     firstName = serializers.CharField(source='first_name')
@@ -43,7 +42,7 @@ class EmployeeCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Employee
-        fields = ('businessId', 'username', 'password', 'firstName', 'lastName', 'email', 'phoneNumber', 'employedFrom', 'employedTo', 'role')
+        fields = ('business_id', 'username', 'password', 'firstName', 'lastName', 'email', 'phoneNumber', 'employedFrom', 'employedTo', 'role')
 
     def create(self, validated_data):
         password = validated_data.pop('password')
