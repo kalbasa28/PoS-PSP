@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import {
   Box,
   Typography,
@@ -33,23 +33,42 @@ export default function BusinessOwnerPage() {
 
   const isOwner = employee?.role === 'owner'
 
-  const load = async () => {
+  const load = useCallback(async () => {
+    const businessId =
+      (employee as any)?.businessId ?? (employee as any)?.business_id ?? null
+
+    if (!businessId) {
+      setBusiness(null)
+      setError(null)
+      return
+    }
+
     try {
       setLoading(true)
       setError(null)
-      const resp = await api.listBusinesses({ limit: 1, offset: 0, sortBy: 'name', sortOrder: 'asc' })
-      setBusiness(resp.data.items?.[0] ?? null)
+
+      const resp = await api.listBusinesses({
+        limit: 100,
+        offset: 0,
+        sortBy: 'name',
+        sortOrder: 'asc',
+      })
+
+      const items = resp.data.items ?? []
+      const mine = items.find(b => b.id === businessId) ?? null //  quick fix for presentation
+
+      setBusiness(mine)
     } catch (e: any) {
       setError(e?.message ?? 'Failed to load business information')
       setBusiness(null)
     } finally {
       setLoading(false)
     }
-  }
+  }, [api, employee])
 
   useEffect(() => {
     load()
-  }, [])
+  }, [load])
 
   if (loading) {
     return (
@@ -67,6 +86,7 @@ export default function BusinessOwnerPage() {
           {error}
         </Alert>
       )}
+
       {!business ? (
         <Paper sx={{ p: 6, textAlign: 'center', maxWidth: 600, mx: 'auto', mt: 4 }}>
           <BusinessIcon sx={{ fontSize: 60, color: 'text.secondary', mb: 2 }} />
@@ -74,8 +94,14 @@ export default function BusinessOwnerPage() {
             No Business Found
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Your account is not currently associated with any business.
+            Your account is not currently associated with any business (or it wasn’t found in the list).
           </Typography>
+
+          <Box sx={{ mt: 2 }}>
+            <Button startIcon={<RefreshIcon />} variant="outlined" onClick={load}>
+              Retry
+            </Button>
+          </Box>
         </Paper>
       ) : (
         <Grid container spacing={3}>
@@ -120,26 +146,18 @@ export default function BusinessOwnerPage() {
                         <Typography>{business.phoneNumber}</Typography>
                       </Box>
                       <Box>
-                        <Typography variant="subtitle2" color="text.secondary">
-                          Website
-                        </Typography>
-
+                        <Typography variant="subtitle2" color="text.secondary">Website</Typography>
                         <Tooltip title={business.website ? 'Visit website' : ''} disableHoverListener={!business.website}>
                           <Typography
                             color={business.website ? 'primary' : 'text.secondary'}
                             sx={{
                               cursor: business.website ? 'pointer' : 'default',
-                              '&:hover': business.website
-                                ? { textDecoration: 'underline' }
-                                : undefined,
+                              '&:hover': business.website ? { textDecoration: 'underline' } : undefined,
                             }}
                             onClick={() => {
                               if (!business.website) return
-
                               window.open(
-                                business.website.startsWith('http')
-                                  ? business.website
-                                  : `https://${business.website}`,
+                                business.website.startsWith('http') ? business.website : `https://${business.website}`,
                                 '_blank'
                               )
                             }}

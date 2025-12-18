@@ -62,7 +62,7 @@ def employees(request):
         def handle_get(req):
             employees = Employee.objects.all()
 
-            business_id = req.query_params.get('business_id')
+            business_id = req.query_params.get('businessId')
             if business_id:
                 employees = employees.filter(business_id=business_id)
 
