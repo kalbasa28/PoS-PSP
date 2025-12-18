@@ -156,7 +156,7 @@ return (
                   ...params.InputProps,
                   endAdornment: (
                     <>
-                      {loadingEmployees ? <CircularProgress size={20} /> : null}
+                      {loadingEmployees ? <CircularProgress size={100} /> : null}
                       {params.InputProps.endAdornment}
                     </>
                   ),

@@ -1,10 +1,12 @@
-from django.shortcuts import get_object_or_404
+import structlog
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
 from .models import BusinessInfo
 from .serializers import BusinessInfoSerializer, BusinessInfoCreateSerializer
 from apps.authentication.decorators import require_auth, require_roles
+
+log = structlog.get_logger(__name__)
 
 @api_view(['POST', 'GET'])
 def businesses(request):
@@ -14,7 +16,22 @@ def businesses(request):
             serializer = BusinessInfoCreateSerializer(data=req.data)
             if serializer.is_valid():
                 serializer.save()
+
+                business_instance = serializer.instance
+                log.info(
+                    "business_created",
+                    business_id=str(business_instance.id),
+                    owner_id=str(business_instance.owner_id),
+                    country=business_instance.country,
+                )
+
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+            log.warning(
+                "business_create_validation_failed",
+                errors=serializer.errors,
+            )
+
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
         return handle_post(request)
@@ -34,6 +51,13 @@ def businesses(request):
 
             sort_by = req.query_params.get('sortBy', 'name')
             sort_order = req.query_params.get('sortOrder', 'asc')
+            if sort_order not in ("asc", "desc"):
+                log.warning(
+                    "businesses_invalid_sort_order",
+                    sort_order=sort_order,
+                )
+
+                sort_order = "asc"
 
             valid_sort_fields = {
                 "name": "name",
@@ -45,23 +69,48 @@ def businesses(request):
                 if sort_order == "desc":
                     field = "-" + field
                 businesses = businesses.order_by(field)
+            else:
+                log.warning(
+                    "businesses_invalid_sort_by",
+                    sort_by=sort_by,
+                )
 
             limit = req.query_params.get('limit', 20)
             offset = req.query_params.get('offset', 0)
 
             try:
                 offset = int(offset)
-            except ValueError:
+            except (ValueError, TypeError):
+                log.warning(
+                    "businesses_invalid_offset",
+                    offset=req.query_params.get("offset"),
+                )
+
                 offset = 0
 
             try:
                 limit = int(limit)
-            except ValueError:
+            except (ValueError, TypeError):
+                log.warning(
+                    "businesses_invalid_limit",
+                    limit=req.query_params.get("limit"),
+                )
+
                 limit = 20
 
             if limit < 1 or limit > 100:
+                log.warning(
+                    "businesses_limit_out_of_range",
+                    limit=limit,
+                )
+
                 return Response({"detail": "limit must be between 1 and 100"}, status=status.HTTP_400_BAD_REQUEST)
             if offset < 0:
+                log.warning(
+                    "businesses_negative_offset",
+                    offset=offset,
+                )
+
                 return Response({"detail": "offset must be non-negative"}, status=status.HTTP_400_BAD_REQUEST)
 
             total = businesses.count()
@@ -74,13 +123,32 @@ def businesses(request):
                 "returned": len(items),
             }
 
+            log.info(
+                "businesses_listed",
+                total=total,
+                returned=len(items),
+                limit=limit,
+                offset=offset,
+                country_filter=country,
+                name_filter_provided=bool(name),
+                sort_by=sort_by,
+                sort_order=sort_order,
+            )
+
             return Response({"meta": meta, "items": items}, status=status.HTTP_200_OK)
         
         return handle_get(request)
 
 @api_view(['GET', 'PATCH'])
 def business(request, id):
-    business = get_object_or_404(BusinessInfo, id=id)
+    try:
+        business = BusinessInfo.objects.get(id=id)
+    except BusinessInfo.DoesNotExist:
+        log.warning(
+            "business_not_found",
+            business_id=str(id),
+        )
+        return Response(status=status.HTTP_404_NOT_FOUND)
 
     if request.method == 'GET':
         @require_auth
@@ -94,8 +162,25 @@ def business(request, id):
         @require_roles('owner', 'superadmin')
         def handle_patch(req):
             serializer = BusinessInfoSerializer(business, data=req.data, partial=True)
-            serializer.is_valid(raise_exception=True)
+            try:
+                serializer.is_valid(raise_exception=True)
+            except Exception as e:
+                log.warning(
+                    "business_update_validation_failed",
+                    business_id=str(business.id),
+                    errors=getattr(e, "detail", str(e)),
+                )
+
+                raise
+
             serializer.save()
+
+            log.info(
+                "business_updated",
+                business_id=str(business.id),
+                updated_fields=list(serializer.validated_data.keys()),
+            )
+
             return Response(serializer.data)
         
         return handle_patch(request)
