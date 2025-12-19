@@ -92,4 +92,6 @@ Overall specification was very detailed and it was clear what had to be done. It
 
 ### 2. Wireframes
 
-Wireframes did a good job at clearing up any misunderstandings. They were also nice to have for preliminary frontend design, though it was later changed. 
+Wireframes did a good job at clearing up any misunderstandings. They were also nice to have for preliminary frontend design, though it was later changed.
+
+# EVALUATION: 9
